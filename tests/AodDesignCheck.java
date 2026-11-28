@@ -40,6 +40,11 @@ public final class AodDesignCheck {
   check(g.textTypeface.isEmpty()&&g.typeface.isEmpty()&&g.dateFormat.isEmpty()&&g.message.length()==80&&!g.message.contains("\u0000"),"Digits-only fonts are not used for text; unknown fonts, bad patterns and control characters are dropped");
   o=new AodDesign.Options();o.picture="image";check(!AodDesign.layout(o).contains("picture.png"),"No picture without its size");o.pictureW=60;o.pictureH=40;o.pictureTop=false;xml=AodDesign.layout(o);
   check(xml.contains("imageName=\"picture.png\"")&&xml.contains("width=\"60\" height=\"40\"")&&xml.indexOf("picture.png")>xml.indexOf("<TimeView")&&AodDesign.images(o).contains("picture.png"),"Picture below the clock");
+  o=new AodDesign.Options();o.picture="subject";check(!AodDesign.layout(o).contains("PortraitLayout"),"Full-screen subject waits for render to place the clock");
+  o.clockTop=120;xml=AodDesign.layout(o);
+  check(xml.contains("<PortraitLayout")&&xml.contains("supportSetLauncherWallpaper=\"false\" supportSetToLockWallpaper=\"false\"")&&xml.contains("imageName=\"canvas_aod.png\"")&&xml.contains("marginTop=\"120\"")&&xml.trim().endsWith("</PortraitLayout>"),"Subject full screen with the stock portrait structure, never touching wallpapers");
+  check(xml.indexOf("<PortraitImageView")<xml.indexOf("<TimeView")&&!xml.contains("picture.png")&&AodDesign.images(o).contains("canvas_aod.png"),"Clock is drawn over the subject");
+  o.pictureFull=false;o.pictureW=50;o.pictureH=80;xml=AodDesign.layout(o);check(!xml.contains("PortraitLayout")&&xml.contains("picture.png"),"Next to the clock keeps the centred layout");
   o=new AodDesign.Options();o.clock="digits";xml=AodDesign.layout(o);
   check(xml.startsWith("<?xml")&&xml.contains("<NumberClockView")&&xml.contains("numberImagePrefix=\"sd\"")&&xml.contains("direction=\"horizontal\""),"Studio-font digits use the image clock");
   check(xml.contains("<DateView")&&xml.contains("<AodMediaView")&&xml.contains("<BatteryView")&&xml.contains("<NotificationView"),"Information views are included by default");

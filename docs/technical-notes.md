@@ -93,6 +93,17 @@ attribute that the stock layouts in the same AOD app use:
   image (kept as `aodimage-*.png`, at most 720 px) or the depth subject. It is trimmed to
   its opaque bounds, scaled so its longer side is the chosen dp size, and darkened with a
   colour matrix (15–100 %).
+- **Subject as on the lock screen (0.11.1).** This copies the stock portrait AOD's
+  structure. A `PortraitLayout` root (gravity top, overlay) holds a full-screen
+  `PortraitImageView imageName="canvas_aod.png"`, then the clock group, so the clock is drawn
+  over the subject. Both wallpaper flags (`supportSetLauncherWallpaper`,
+  `supportSetToLockWallpaper`) are written as false.
+  - `canvas_aod.png` is 1080 × screen height. The subject is placed with StudioTheme's
+    lock-screen formula (`0.5 + subjX`, `0.5 + subjY`, `subjScale`, no parallax) and dimmed
+    with the brightness setting.
+  - The clock group's `marginTop` puts its centre at the lock-screen clock's centre
+    (12 % + vpos × 1.1 % of the height). Unlike the centred layout, the stock portrait style
+    uses `marginTop`.
 - **Editor.** Native AOD and the designer are now one page under Tools → AOD. The music
   mode and the compatibility report sit under More. Opening the page reads three states in a
   chain: music mode, then display, then custom clock. The helper only runs one request at a

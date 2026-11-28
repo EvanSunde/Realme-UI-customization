@@ -66,8 +66,10 @@ backs up everything before it changes it, and can put it all back with one tap.
   - **Colours** match your lock-screen wallpaper automatically, for the clock and the text.
   - **Info:** your choice of date format, song info, battery, notification icons, UV index,
     the info row and smart cards. The text lines get their own finish, weight and font.
-  - **Extras:** your own line of text (e.g. "If found, call…") and a picture, either your
-    own or the subject cut out of your lock-screen photo, dimmed for the AOD.
+  - **Extras:** your own line of text (e.g. "If found, call…") and a picture. Use your own
+    picture, or the subject cut out of your lock-screen photo. The subject can sit full
+    screen exactly where the lock screen shows it, dimmed, with the clock at the lock-screen
+    clock's height drawn over it.
   - **When:** on/off, all day, scheduled or power saving.
   - Every choice is shown as a rendered tile. **Match lock screen** copies size, weight,
     stacking and stretch. The phone keeps the AOD centred and moves it to prevent

@@ -47,6 +47,8 @@ const ROOT=path.resolve(__dirname,'..'),ASSETS=path.join(ROOT,'assets');
   assert.equal(await page.evaluate(()=>aodd.message),'If found, call <me>');assert.equal(await page.locator('#aodPreview .aodp-msg').textContent(),'If found, call <me>','Text is shown, not parsed');
   await page.locator('[data-aodx-set="picture"][data-val="image"]').click();await page.locator('[data-act="aoddPicture"]').click();assert(await page.evaluate(()=>actions.some(a=>a.action==='aodPicture')),'Choose picture');
   await page.locator('[data-aodx-set="picture"][data-val="subject"]').click();assert(await page.locator('input[type=range][data-aodx="pictureLight"]').count()===1,'Picture brightness');
+  assert.equal(await page.evaluate(()=>aodd.pictureFull),true,'The subject sits where the lock screen shows it by default');assert.equal(await page.locator('input[type=range][data-aodx="pictureSize"]').count(),0,'No size: it matches the lock screen');
+  await page.locator('[data-aodx-set="pictureFull"][data-val="false"]').click();assert.equal(await page.locator('input[type=range][data-aodx="pictureSize"]').count(),1,'Next to the clock has a size');await page.locator('[data-aodx-set="pictureFull"][data-val="true"]').click();
   await page.waitForFunction(()=>actions.some(a=>a.action==='aodDesignChange'&&a.payload.picture==='subject'&&a.payload.message==='If found, call <me>'),null,{timeout:3000});
   // When: the display controls live in their own group.
   await page.locator('.aodg [data-aodg="when"]').click();assert(await page.locator('[data-aodd="on"]').isVisible(),'Display switch');

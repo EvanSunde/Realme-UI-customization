@@ -56,8 +56,12 @@ public final class AodDesign {
   public int weight=800,size=80,glow=50,dateSize=16,textWeight=500,stretchX=100,stretchY=100,spacing=0,messageSize=18,pictureSize=96,pictureLight=70;
   /** Colours follow the lock-screen wallpaper. The editor computes them; this only remembers the choice. */
   public boolean stacked=false,date=true,battery=true,notifications=true,music=true,autoColor=true,uv=false,cards=false,slices=false,messageTop=false,pictureTop=true;
+  /** Depth subject drawn full screen where the lock screen draws it, with the clock over it (the stock portrait AOD's structure). */
+  public boolean pictureFull=true;
   /** Picture size in dp, set by render() from the image's aspect ratio; not stored. */
   public int pictureW,pictureH;
+  /** Full-screen mode: the clock group's top in dp, from the lock-screen clock position; set by render(), not stored. */
+  public int clockTop=-1;
   /** Clamp every value to what the layout and renderer accept; unknown names fall back to defaults. */
   public Options fixed(){
    Options o=new Options();o.clock=CLOCKS.contains(clock)?clock:"system";o.font=font!=null&&font.matches("[a-z]{2,20}")?font:"inter";o.finish=FINISHES.contains(finish)?finish:"solid";o.textFinish=TEXT_FINISHES.contains(textFinish)?textFinish:"solid";o.align=ALIGNS.contains(align)?align:"center";o.dial=DIALS.contains(dial)?dial:"ticks";o.picture=PICTURES.contains(picture)?picture:"none";
@@ -65,8 +69,8 @@ public final class AodDesign {
    o.typeface=aodFont(typeface,true);o.textTypeface=aodFont(textTypeface,false);o.dateFormat=dateFormat!=null&&dateFormat.trim().matches(DATE_PATTERN)?dateFormat.trim():"";o.message=clean(message);
    o.weight=clamp(weight,100,900);o.size=clamp(size,MIN_SIZE,MAX_SIZE);o.glow=clamp(glow,0,100);o.dateSize=clamp(dateSize,10,32);o.textWeight=clamp(textWeight,100,900);
    o.stretchX=clamp(stretchX,50,200);o.stretchY=clamp(stretchY,50,200);o.spacing=clamp(spacing,0,40);o.messageSize=clamp(messageSize,10,40);o.pictureSize=clamp(pictureSize,32,240);o.pictureLight=clamp(pictureLight,15,100);
-   o.stacked=stacked;o.date=date;o.battery=battery;o.notifications=notifications;o.music=music;o.autoColor=autoColor;o.uv=uv;o.cards=cards;o.slices=slices;o.messageTop=messageTop;o.pictureTop=pictureTop;
-   o.pictureW=clamp(pictureW,0,360);o.pictureH=clamp(pictureH,0,360);return o;
+   o.stacked=stacked;o.date=date;o.battery=battery;o.notifications=notifications;o.music=music;o.autoColor=autoColor;o.uv=uv;o.cards=cards;o.slices=slices;o.messageTop=messageTop;o.pictureTop=pictureTop;o.pictureFull=pictureFull;
+   o.pictureW=clamp(pictureW,0,360);o.pictureH=clamp(pictureH,0,360);o.clockTop=clockTop<0?-1:clamp(clockTop,0,700);return o;
   }
  }
  /** A bundled AOD font file name, or "" when unknown; text lines may not use digits-only fonts. */
@@ -82,15 +86,17 @@ public final class AodDesign {
   o.weight=j.optInt("weight",o.weight);o.size=j.optInt("size",o.size);o.glow=j.optInt("glow",o.glow);o.dateSize=j.optInt("dateSize",o.dateSize);o.textWeight=j.optInt("textWeight",o.textWeight);
   o.stretchX=j.optInt("stretchX",o.stretchX);o.stretchY=j.optInt("stretchY",o.stretchY);o.spacing=j.optInt("spacing",o.spacing);o.messageSize=j.optInt("messageSize",o.messageSize);o.pictureSize=j.optInt("pictureSize",o.pictureSize);o.pictureLight=j.optInt("pictureLight",o.pictureLight);
   o.autoColor=j.optBoolean("autoColor",o.autoColor);o.stacked=j.optBoolean("stacked",o.stacked);o.date=j.optBoolean("date",o.date);o.battery=j.optBoolean("battery",o.battery);o.notifications=j.optBoolean("notifications",o.notifications);o.music=j.optBoolean("music",o.music);
-  o.uv=j.optBoolean("uv",o.uv);o.cards=j.optBoolean("cards",o.cards);o.slices=j.optBoolean("slices",o.slices);o.messageTop=j.optBoolean("messageTop",o.messageTop);o.pictureTop=j.optBoolean("pictureTop",o.pictureTop);
+  o.uv=j.optBoolean("uv",o.uv);o.cards=j.optBoolean("cards",o.cards);o.slices=j.optBoolean("slices",o.slices);o.messageTop=j.optBoolean("messageTop",o.messageTop);o.pictureTop=j.optBoolean("pictureTop",o.pictureTop);o.pictureFull=j.optBoolean("pictureFull",o.pictureFull);
   return o.fixed();
  }
  public static org.json.JSONObject json(Options in)throws org.json.JSONException{
   Options o=in.fixed();return new org.json.JSONObject().put("clock",o.clock).put("font",o.font).put("finish",o.finish).put("align",o.align).put("dial",o.dial).put("color",o.color).put("color2",o.color2).put("dateColor",o.dateColor).put("dateColor2",o.dateColor2).put("textFinish",o.textFinish)
    .put("typeface",o.typeface).put("textTypeface",o.textTypeface).put("dateFormat",o.dateFormat).put("message",o.message).put("picture",o.picture)
    .put("weight",o.weight).put("size",o.size).put("glow",o.glow).put("dateSize",o.dateSize).put("textWeight",o.textWeight).put("stretchX",o.stretchX).put("stretchY",o.stretchY).put("spacing",o.spacing).put("messageSize",o.messageSize).put("pictureSize",o.pictureSize).put("pictureLight",o.pictureLight)
-   .put("autoColor",o.autoColor).put("stacked",o.stacked).put("date",o.date).put("battery",o.battery).put("notifications",o.notifications).put("music",o.music).put("uv",o.uv).put("cards",o.cards).put("slices",o.slices).put("messageTop",o.messageTop).put("pictureTop",o.pictureTop);
+   .put("autoColor",o.autoColor).put("stacked",o.stacked).put("date",o.date).put("battery",o.battery).put("notifications",o.notifications).put("music",o.music).put("uv",o.uv).put("cards",o.cards).put("slices",o.slices).put("messageTop",o.messageTop).put("pictureTop",o.pictureTop).put("pictureFull",o.pictureFull);
  }
+ /** The depth subject is shown full screen at its lock-screen position, once render() has placed the clock. */
+ static boolean full(Options o){return o.picture.equals("subject")&&o.pictureFull&&o.clockTop>=0;}
  static int clamp(int v,int lo,int hi){return Math.max(lo,Math.min(hi,v));}
  static String hex(String v,String fallback){return v!=null&&v.matches("#[0-9a-fA-F]{6}")?v.toUpperCase(Locale.US):fallback;}
  static String fmt(double v){return String.format(Locale.US,"%.2f",v);}
@@ -103,10 +109,19 @@ public final class AodDesign {
  public static String layout(Options in){
   Options o=in.fixed();StringBuilder x=new StringBuilder("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n");
   String gravity=o.align.equals("center")?"center":o.align,zoom=" zoomX=\""+fmt(o.stretchX/100d)+"\" zoomY=\""+fmt(o.stretchY/100d)+"\"";
-  // The AOD centres this content and moves it around the screen for burn-in protection; top margins are ignored.
-  x.append("<GroupLayout gravity=\"center\" groupLayout=\"vertical\" height=\"match_parent\" width=\"match_parent\">\n");
-  x.append(" <GroupLayout gravity=\"").append(gravity).append("\" groupLayout=\"vertical\" height=\"wrap_content\" width=\"match_parent\"")
-   .append(o.align.equals("left")?" marginLeft=\"28\"":o.align.equals("right")?" marginRight=\"28\"":"").append(">\n");
+  boolean full=full(o);
+  if(full){
+   // The stock portrait AOD's structure: a full-screen picture from the imported folder, then the clock group on top of it.
+   // Wallpaper flags are off so the AOD never changes the home or lock wallpaper.
+   x.append("<PortraitLayout id=\"id_portrait_layout\" gravity=\"top\" groupLayout=\"overlay\" height=\"match_parent\" width=\"match_parent\" styleType=\"portrait\" supportSetLauncherWallpaper=\"false\" supportSetToLockWallpaper=\"false\">\n");
+   x.append(" <PortraitImageView id=\"id_portrait_image\" width=\"match_parent\" height=\"match_parent\" imageName=\"canvas_aod.png\"/>\n");
+   x.append(" <GroupLayout id=\"clock_layout\" gravity=\"").append(gravity).append("\" marginTop=\"").append(o.clockTop).append("\" paddingLeft=\"28\" paddingRight=\"28\" groupLayout=\"vertical\" height=\"wrap_content\" width=\"match_parent\">\n");
+  }else{
+   // The AOD centres this content and moves it around the screen for burn-in protection; top margins are ignored.
+   x.append("<GroupLayout gravity=\"center\" groupLayout=\"vertical\" height=\"match_parent\" width=\"match_parent\">\n");
+   x.append(" <GroupLayout gravity=\"").append(gravity).append("\" groupLayout=\"vertical\" height=\"wrap_content\" width=\"match_parent\"")
+    .append(o.align.equals("left")?" marginLeft=\"28\"":o.align.equals("right")?" marginRight=\"28\"":"").append(">\n");
+  }
   String colors=o.dateColor+"|"+(o.textFinish.equals("gradient")?o.dateColor2:o.dateColor),face=o.textTypeface.isEmpty()?" typefacePath=\"normal\"":" typefaceAsset=\""+o.textTypeface+"\"";
   String common=" alignment=\""+o.align+"\" direction=\"horizontal\" width=\"wrap_content\" height=\"wrap_content\" textWidget=\""+o.textWeight+"\" supportTextThickness=\"true\" textStroke=\""+o.textFinish.equals("outline")+"\""+face+" linearGradientStart=\"lt\" linearGradientEnd=\"rb\" supportGradientColors=\"true\" linearGradientColors=\""+colors+"\"",text=common+" textSize=\""+o.dateSize+"\"";
   if(o.pictureTop)picture(x,o,"0","12");
@@ -129,14 +144,14 @@ public final class AodDesign {
   if(o.cards)x.append("  <AodSceneView fillAlpha=\"false\" alignment=\"").append(o.align).append("\" direction=\"horizontal\" textSize=\"14\" textWidget=\"").append(o.textWeight).append("\" linearGradientStart=\"lt\" linearGradientEnd=\"rb\" linearGradientColors=\"").append(colors).append("\" supportGradientColors=\"false\" supportTextThickness=\"true\" height=\"62\" width=\"wrap_content\" marginTop=\"16\" layoutTag=\"info\"/>\n");
   if(!o.pictureTop)picture(x,o,"16","0");
   if(o.notifications)x.append("  <GroupLayout height=\"wrap_content\" width=\"wrap_content\" groupLayout=\"horizontal\" gravity=\"").append(gravity).append("\" marginTop=\"16\">\n   <NotificationView width=\"wrap_content\" height=\"wrap_content\" linearGradientStart=\"lt\" linearGradientEnd=\"rb\" supportVisiableNotification=\"true\" supportGradientColors=\"true\" linearGradientColors=\"").append(colors).append("\" visibility=\"visiable\"/>\n  </GroupLayout>\n");
-  return x.append(" </GroupLayout>\n</GroupLayout>\n").toString();
+  return x.append(" </GroupLayout>\n").append(full?"</PortraitLayout>\n":"</GroupLayout>\n").toString();
  }
  private static void message(StringBuilder x,Options o,String common,String top,String bottom){
   if(o.message.isEmpty())return;
   x.append("  <AodTextView").append(common).append(" textSize=\"").append(o.messageSize).append("\" maxWidth=\"300\" text=\"").append(esc(o.message)).append("\" lineSpacing=\"1\" marginTop=\"").append(top).append("\" marginBottom=\"").append(bottom).append("\"/>\n");
  }
  private static void picture(StringBuilder x,Options o,String top,String bottom){
-  if(o.picture.equals("none")||o.pictureW<=0||o.pictureH<=0)return;
+  if(o.picture.equals("none")||o.pictureW<=0||o.pictureH<=0||full(o))return;
   x.append("  <AodImageView width=\"").append(o.pictureW).append("\" height=\"").append(o.pictureH).append("\" imageName=\"picture.png\" marginTop=\"").append(top).append("\" marginBottom=\"").append(bottom).append("\"/>\n");
  }
 
@@ -145,7 +160,7 @@ public final class AodDesign {
   Options o=in.fixed();List<String> names=new ArrayList<>();
   if(o.clock.equals("digits")){for(int d=0;d<10;d++)names.add(PREFIX+"_"+d+".png");names.add(PREFIX+"_colon.png");}
   if(o.clock.equals("analog")){names.add("hand_hour.png");names.add("hand_minute.png");names.add("hand_center.png");if(!o.dial.equals("none"))names.add("dial.png");}
-  if(!o.picture.equals("none")&&o.pictureW>0)names.add("picture.png");
+  if(full(o))names.add("canvas_aod.png");else if(!o.picture.equals("none")&&o.pictureW>0)names.add("picture.png");
   return names;
  }
 
@@ -153,9 +168,17 @@ public final class AodDesign {
   * layout.xml and every image, ready to zip. Runs on the phone (needs Android graphics and Studio's fonts).
   * @param pictureFile the chosen picture or depth subject, or null for none
   */
- public static Map<String,byte[]> render(Options in,File pictureFile)throws Exception{
+ /** Where the lock screen draws the depth subject and the clock (from the lock-screen design). */
+ public static final class Lock {public int screenH=2400,subjScale=100,subjX=0,subjY=0,vpos=14;}
+ public static Map<String,byte[]> render(Options in,File pictureFile,Lock lock)throws Exception{
   Options o=in.fixed();int ink=Color.parseColor(o.color),ink2=Color.parseColor(o.color2);Map<String,byte[]> images=new LinkedHashMap<>();
-  if(!o.picture.equals("none")){
+  if(o.picture.equals("subject")&&o.pictureFull){
+   if(pictureFile==null||!pictureFile.isFile())throw new IOException("Separate a subject on the Wallpaper tab first, or choose another picture.");
+   images.put("canvas_aod.png",png(portrait(pictureFile,lock,o.pictureLight)));
+   // The lock-screen clock is centred at 12 % + vpos × 1.1 % of the height; put the AOD clock's top half a clock above that.
+   double centre=lock.screenH*(.12+clamp(lock.vpos,-10,80)*.011)/PX_PER_DP,tall=(o.clock.equals("analog")?dialDp(o):o.size*(o.stacked?2:1))*o.stretchY/100d;
+   o.clockTop=clamp((int)Math.round(centre-tall/2),0,700);
+  }else if(!o.picture.equals("none")){
    if(pictureFile==null||!pictureFile.isFile())throw new IOException(o.picture.equals("subject")?"Separate a subject on the Wallpaper tab first, or choose another picture.":"Choose a picture first.");
    Bitmap p=picture(pictureFile,o);o.pictureW=(int)Math.round(p.getWidth()/PX_PER_DP);o.pictureH=(int)Math.round(p.getHeight()/PX_PER_DP);images.put("picture.png",png(p));
   }
@@ -176,6 +199,12 @@ public final class AodDesign {
    if(!o.dial.equals("none"))images.put("dial.png",png(dial(px,o.dial,ink,blur)));
   }
   Map<String,byte[]> files=new LinkedHashMap<>();files.put("layout.xml",layout(o).getBytes("UTF-8"));files.putAll(images);return files;
+ }
+ /** The depth subject on a full-screen canvas, placed and scaled exactly as StudioTheme places it on the lock screen (without parallax). */
+ static Bitmap portrait(File file,Lock lock,int light)throws IOException{
+  int H=Math.max(1600,Math.min(3200,lock.screenH));Bitmap b=ThemeBuilder.subject(file,H);double sc=clamp(lock.subjScale,50,200)/100d,sx=clamp(lock.subjX,-30,30)/100d,sy=clamp(lock.subjY,-30,30)/100d;
+  Bitmap out=Bitmap.createBitmap(1080,H,Bitmap.Config.ARGB_8888);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);float k=clamp(light,15,100)/100f;ColorMatrix m=new ColorMatrix();m.setScale(k,k,k,1);p.setColorFilter(new ColorMatrixColorFilter(m));
+  float x=(float)(1080*(.5+sx)-540*sc),y=(float)(H*(.5+sy)-H*sc/2);new Canvas(out).drawBitmap(b,null,new RectF(x,y,x+(float)(1080*sc),y+(float)(H*sc)),p);b.recycle();return out;
  }
  /** The picture scaled so its longer side is pictureSize dp, darkened to pictureLight % (less glare and burn-in on OLED). */
  private static Bitmap picture(File file,Options o)throws IOException{

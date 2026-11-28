@@ -173,7 +173,9 @@ public final class MainActivity extends Activity {
   busy=true;status("Drawing your AOD clock…",false);
   worker.execute(()->{Uri saved=null;boolean complete=false;try{
    File picture=options.picture.equals("image")?file(prefs.getString("aodImage","")):options.picture.equals("subject")?file(subjectName):null;
-   byte[] bytes=AodDesign.zip(AodDesign.render(options,picture));String filename="Lockscreen-AOD-"+System.currentTimeMillis()+".zip";
+   // Where the lock screen draws the depth subject and the clock, so the AOD can match it.
+   AodDesign.Lock lock=new AodDesign.Lock();lock.screenH=design.height;try{JSONObject v=new JSONObject(design.v2==null||design.v2.isEmpty()?"{}":design.v2);lock.subjScale=v.optInt("subjScale",100);lock.subjX=v.optInt("subjX",0);lock.subjY=v.optInt("subjY",0);lock.vpos=v.optInt("vpos",14);}catch(Exception ignored){}
+   byte[] bytes=AodDesign.zip(AodDesign.render(options,picture,lock));String filename="Lockscreen-AOD-"+System.currentTimeMillis()+".zip";
    ContentValues v=new ContentValues();v.put(MediaStore.MediaColumns.DISPLAY_NAME,filename);v.put(MediaStore.MediaColumns.MIME_TYPE,"application/zip");v.put(MediaStore.MediaColumns.RELATIVE_PATH,"Download/LockscreenStudio");v.put(MediaStore.MediaColumns.IS_PENDING,1);
    saved=getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,v);if(saved==null)throw new IOException("Cannot create the AOD export");
    try(OutputStream out=getContentResolver().openOutputStream(saved)){if(out==null)throw new IOException("Cannot write the AOD export");out.write(bytes);}
