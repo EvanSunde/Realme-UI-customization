@@ -19,6 +19,7 @@ read). Please say what you saw on the screen, not only what the app reported.
 | `StudioTheme.java`, `ThemeBuilder.java`, `StudioFonts.java` | Lock screen clock rendering into native theme files |
 | `ShadeLab.java`, `ShadeOptions.java`, `NativeThemeFiles.java` | Notification shade colours, blur, theme packaging |
 | `AodLab.java`, `AodDisplay.java` | Always-On Display music mode and display/schedule settings |
+| `AodDesign.java`, `AodCustom.java` | Custom AOD clock: layout and images, and the reversible System UI import |
 | `tests/*.java` | Host checks run by `build.py` (no device needed) |
 | `tests/*.cjs` | Headless-browser checks of the editor |
 | `docs/` | Technical notes, firmware research, release notes |

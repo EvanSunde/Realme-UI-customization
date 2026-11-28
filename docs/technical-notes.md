@@ -8,6 +8,56 @@ kept as the project's change history. The user-facing overview is the
 "Evan Lockscreen Studio" up to 0.7.0; exports then lived in `Download/EvanLockscreen`
 as `Evan-*.theme`. From 0.8.0 they are `Download/LockscreenStudio/Lockscreen-*.theme`.
 
+## Unreleased: AOD designer
+
+`AodDesign` builds a native AOD `layout.xml` plus images; `AodCustom` (in the shell helper,
+codes 22–24) installs it and restores it. Both have host checks in `AodDesignCheck`.
+
+**Found on the RMX3521 on 28 November 2026** (AOD 14.20.43, System UI 14.00.16). These are
+results from the phone, not just static analysis:
+
+- **Import route.** Set `Setting_AodClockModeFolder` to `aod/<user>/<id>`, put
+  `{"aod/<user>/<id>/<file>":"file:///storage/emulated/0/..."}` in `Setting_AodFileUris`, then set
+  `Setting_AodStyleEdited` to 1. System UI copies the files, resets the flag to 0 within a second or
+  two and writes `flag_copy_file_result` (1 copied, 0 failed). `file://` works because System UI
+  holds `MANAGE_EXTERNAL_STORAGE`. The AOD app's own `content://com.oplus.aod/...` URIs only work
+  while that app grants access; from the shell the copy fails with result 0.
+- **One imported folder.** Importing a new folder deletes the older ones, including a style made in
+  the AOD app. The AOD app keeps its own source copy, so selecting the style again there restores
+  it. A folder that doesn't exist falls back to the stock vertical clock.
+- **Only two settings change.** Nothing besides the folder and the file map changed across seven
+  imports. The AOD redraws by itself after an import or a folder change, with no need to lock again.
+- **What the renderer accepts from the folder:**
+  - `NumberClockView numberImagePrefix="sd"` loads `sd_0.png`…`sd_9.png` and `sd_colon.png`.
+    It follows the phone's 12/24-hour setting, and `direction="vertical"` stacks hours over minutes.
+  - `ImageClockView` loads `hourHandName`, `minuteHandName` and `centerName` images, each rotated
+    about the image centre.
+  - `AodImageView imageName="dial.png"` loads a picture.
+  - `TimeView` ignores `typefacePath`, whether relative, on shared storage or under
+    `/system/fonts`. `textWidget` sets its weight. This is why Studio fonts are drawn as images.
+- **Units.** Layout sizes and margins are dp at the panel's physical density (3 px per dp). Digit
+  images draw at about 0.78 × their pixel size (174 px of glyph showed as 136 px). The `zoomX` and
+  `zoomY` attributes scale on top of that. Studio draws digits at screen size divided by 0.78, so
+  they stay sharp.
+
+**Safety.**
+- The helper accepts only `Download/LockscreenStudio/Lockscreen-AOD-<n>.zip`, which may contain only
+  `layout.xml` (an XML layout with no DTD) and `[a-z0-9_].png` files, within count and size limits.
+- The first apply backs up the folder and file-map settings, then reads both back after writing.
+- If System UI doesn't acknowledge the import within 12 s, or reports a failed copy, the trigger
+  is cleared and the previous values are written back.
+- Restore writes both settings back unless another AOD style was chosen since.
+- Studio's folder ids start with 7, unlike the AOD app's millisecond timestamps, so the two
+  can't be confused.
+- Music mode and the custom clock don't overwrite each other's style folder.
+
+**Match my lock-screen clock** copies:
+- font, weight, finish (if it suits the AOD), colours, glow and alignment;
+- stacking, for any multi-line lock-screen layout;
+- size: the AOD digit size is the lock-screen size × 1.3 / 3 dp;
+- position: the lock-screen clock's centre (12 % + vpos × 1.1 % of the height) becomes the
+  AOD clock's top edge.
+
 ## Unreleased: pieces, extras, charging and depth
 
 All of these are drawn into the theme by `StudioTheme`. The host checks cover the pure

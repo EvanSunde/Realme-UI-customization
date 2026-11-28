@@ -52,3 +52,15 @@ The owner chose to keep the working native path. This build adds explicit perman
 System UI `plugins.seedling.common.observer.AODEnableObserver.getKey` returns secure `Setting_AodSceneInfoSwitchEnable`. Its `AODEntry` / `AodViewModel` receives OEM Seedling service data and forwards title, description, icon and service identifiers to the native plugin. An opt-in in Studio enables this existing switch, with backup/restore. It does not turn arbitrary navigation notifications into cards or register Google Maps with the OEM service. Maps navigation/card rendering remains unverified.
 
 Static evidence: `analysis/systemui-aod/smart-updates.txt`. No map, mock directions or fabricated media session is used to imply successful navigation support.
+
+## 28 November 2026: custom layouts confirmed on the phone
+
+The import route described above was tested on the owner's RMX3521. A Studio-written `layout.xml`,
+served as `file:///storage/emulated/0/...` (System UI holds `MANAGE_EXTERNAL_STORAGE`), was copied
+and rendered. Studio digit images, analog hands and pictures load from the imported folder.
+
+The deletion concern was real but bounded: System UI keeps only the newest imported folder, so an
+import removes a custom style made in the AOD app. The AOD app still has its own copy, and selecting
+that style again in Settings brings it back. Studio's AOD designer therefore warns before applying,
+backs up the two settings it changes, and restores them. Details are in
+[technical-notes.md](technical-notes.md#unreleased-aod-designer).

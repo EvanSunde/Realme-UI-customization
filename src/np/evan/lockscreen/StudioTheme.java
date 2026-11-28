@@ -148,6 +148,9 @@ public final class StudioTheme {
   if(finish.equals("glass")){Paint border=new Paint(p);border.setShader(null);border.setStyle(Paint.Style.STROKE);border.setStrokeWidth(Math.max(1,p.getTextSize()*.012f));border.setColor(0xbfffffff);line(c,text,x,y,border,tracking);}
   return b;
  }
+ /** One glyph image in a Studio font and finish, centred in a w×h cell (used by the custom AOD). */
+ static Bitmap glyph(Spec s,String text,int ink,int second,double size,int w,int h)throws IOException{return text(text,paint(s,ink,second,size,false),w,h,0,false,look(s,ink,second,size));}
+ static float measure(Spec s,String text,double size)throws IOException{return paint(s,0xffffffff,0xffffffff,size,false).measureText(text);}
  private static void store(Map<String,byte[]> files,String name,Bitmap b)throws IOException{try{files.put("advance/"+name,png(b));}finally{b.recycle();}}
  private static void image(StringBuilder x,String path,String srcid,String px,String py,String w,String h,String extra){x.append("<Image src=\"").append(path).append("\"");if(srcid!=null)x.append(" srcid=\"").append(esc(srcid)).append("\"");x.append(" x=\"").append(esc(px)).append("\" y=\"").append(esc(py)).append("\"");if(w!=null)x.append(" w=\"").append(w).append("\" h=\"").append(h).append("\"");x.append(extra==null?"":extra).append("/>");}
  private static String alpha(Spec s){return fmt(s.n("opacity",100,10,100)*2.55)+"*(1-("+s.night()+")*"+fmt(s.n("nightDim",0,0,70)/100d)+")"+(s.b("lowBatDim",false)?"*ifelse(lt(#battery_level,20),0.6,1)":"");}

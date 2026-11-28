@@ -20,15 +20,18 @@ public final class ShellService extends Binder {
  };
  private final AodLab aod=new AodLab(settings,new File("/data/local/tmp/evan-lockscreen-aod/backup.bin"));
  private final AodDisplay display=new AodDisplay(settings,new File("/data/local/tmp/evan-lockscreen-aod/display.bin"));
+ // System UI copies custom AOD files from here; it holds MANAGE_EXTERNAL_STORAGE, so a shell-written folder on shared storage is readable to it.
+ private final AodCustom custom=new AodCustom(settings,new File("/data/local/tmp/evan-lockscreen-aod/custom.bin"),new File("/storage/emulated/0/Download/LockscreenStudio/.aod"),Thread::sleep);
  private final ApplyRecovery recovery=new ApplyRecovery();private String lastThemePath=null,awaitingPath=null;
  public ShellService(){attachInterface(null,DESCRIPTOR);aod.recover();}
  @Override protected boolean onTransact(int code,Parcel data,Parcel reply,int flags)throws RemoteException{
   if(code==INTERFACE_TRANSACTION){reply.writeString(DESCRIPTOR);return true;}
   if(code==16777115){System.exit(0);return true;}
-  if(code<1||code>21)return super.onTransact(code,data,reply,flags);
+  if(code<1||code>24)return super.onTransact(code,data,reply,flags);
   data.enforceInterface(DESCRIPTOR);String result;
   try{
-   if(code>=19){result=displayAction(code,data);}
+   if(code>=22){result=customAction(code,data);}
+   else if(code>=19){result=displayAction(code,data);}
    else if(code>=15){result=shadeAction(code,data);}
    else if(code>=9){result=aodAction(code,data);}
    else if(code==1){String path=data.readString();boolean safe=data.readInt()!=0;if(recovery.pending())throw new IOException("Keep or revert the previous theme first");String previous=lastThemePath;result=apply(path,false);if(!result.contains("unavailable")){if(safe){awaitingPath=path;long until=recovery.arm(()->{if(previous!=null){try{String restored=apply(previous,false);if(restored.contains("unavailable"))throw new IOException("Rollback completion is unknown");lastThemePath=previous;}catch(Exception e){selection.restore();lastThemePath=null;}}else selection.restore();});result="CONFIRM:"+until+":Keep this lock screen? Otherwise the last Studio theme, or default keyguard, is restored.";}else lastThemePath=path;}}
@@ -63,11 +66,31 @@ public final class ShellService extends Binder {
  }
  private String aodAction(int code,Parcel data)throws Exception{
   boolean error=false;String failure="";
-  try{if(code==10||code==13){if(recovery.pending())throw new IOException("Keep or revert the lock-screen theme first");org.json.JSONObject request=new org.json.JSONObject(data.readString());aod.start(request.optString("style","vertical"),code==13,request.optBoolean("smart",false));}else if(code==11)aod.restore();else if(code==14)aod.keep();aod.inspect();}
+  try{if(code==10||code==13){if(recovery.pending())throw new IOException("Keep or revert the lock-screen theme first");org.json.JSONObject request=new org.json.JSONObject(data.readString());if(custom.active()&&!"current".equals(request.optString("style","vertical")))throw new IOException("A Studio AOD clock is installed. Choose “Keep my current AOD style” to add song info to it, or restore the Studio AOD style first.");aod.start(request.optString("style","vertical"),code==13,request.optBoolean("smart",false));}else if(code==11)aod.restore();else if(code==14)aod.keep();aod.inspect();}
   catch(Exception e){error=true;failure=e.getMessage();}
   org.json.JSONArray styles=new org.json.JSONArray();String catalogError="";try{for(String[] s:AodLab.STYLES)if(aod.available(s[0]))styles.put(new org.json.JSONObject().put("id",s[0]).put("name",s[1]).put("tested",s[0].equals("vertical")));}catch(Exception e){catalogError="Built-in style scan unavailable. Keep current style is still available.";}
   boolean matches=false;try{matches=aod.matches();}catch(Exception e){error=true;failure="Could not check current AOD settings: "+e.getMessage();}
   return "AOD:"+new org.json.JSONObject().put("active",aod.pending()).put("enabled",aod.enabled()).put("matches",matches).put("style",aod.style()).put("smart",aod.smart()).put("styles",styles).put("catalogNote",catalogError).put("until",aod.until()).put("note",error?failure:aod.note()).put("report",aod.cachedReport()).put("error",error).toString();
+ }
+ private String customAction(int code,Parcel data)throws Exception{
+  boolean error=false;String note=custom.note();
+  try{
+   if(code==23){
+    String path=data.readString();if(recovery.pending())throw new IOException("Keep or revert the lock-screen theme first");
+    if(aod.pending()&&!"current".equals(aod.style()))throw new IOException("Native AOD music mode selected a built-in style. Restore it on the Native AOD screen first, or enable it with “Keep my current AOD style”.");
+    note=custom.apply(export(path,"Lockscreen-AOD-[0-9]+\\.zip"),System.currentTimeMillis());
+   }else if(code==24)note=custom.restore();
+  }catch(Exception e){error=true;note=e.getMessage();}
+  org.json.JSONObject state=new org.json.JSONObject().put("error",error).put("note",note);
+  try{AodCustom.State s=custom.read();int user=settings.currentUser();state.put("active",s.active).put("applied",s.applied).put("folder",s.folder==null?"":s.folder).put("aodOn","1".equals(settings.read(user,"secure","Setting_AodSwitchEnable")));}
+  catch(Exception e){state.put("error",true).put("note",error?note:"Could not read AOD settings: "+e.getMessage());}
+  return "AODCUSTOM:"+state;
+ }
+ /** A file this editor exported to Download/LockscreenStudio, by name pattern. */
+ private static File export(String path,String pattern)throws IOException{
+  if(path==null)throw new IOException("No exported file");File file=new File(path).getCanonicalFile();String root=new File("/storage/emulated/0/Download/LockscreenStudio").getCanonicalPath()+"/";
+  if(!file.getPath().startsWith(root)||!file.getName().matches(pattern))throw new IOException("Only this editor's Downloads/LockscreenStudio exports are allowed");
+  if(!file.isFile())throw new IOException("Export is missing: "+file);return file;
  }
  private String displayAction(int code,Parcel data)throws Exception{
   boolean error=false;String note=display.note();

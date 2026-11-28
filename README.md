@@ -56,6 +56,12 @@ backs up everything before it changes it, and can put it all back with one tap.
 
 **Always-On Display**
 - Turn AOD on or off and choose **All day**, **Scheduled** (from/until) or **Power saving**.
+- **AOD designer**: your own AOD clock in any of Studio's 30 fonts and AOD-safe finishes
+  (glow, neon, outline, gradient, chrome, holo and more), the phone's own AOD font with
+  your colours, or an analog clock with your own hands and dial. Choose size, stacking,
+  alignment and height, plus date, song info, battery and notification icons. **Match my
+  lock-screen clock** copies font, colours, finish and position, so the AOD and lock
+  screen line up when the phone wakes. Restore puts the previous AOD style setting back.
 - Song title and artist on the native AOD, built-in clock styles, and Realme's smart
   updates.
 
@@ -101,6 +107,10 @@ After a phone restart, start Shizuku again; Shizuku can't start itself without r
   SystemUI theme colours while dark mode is on, and this can't be changed without root.
   Blur still works in dark mode. See [docs/Shade-dark-mode.md](docs/Shade-dark-mode.md).
 - The blur setting resets after a reboot; tap **Apply blur** again.
+- Only one custom AOD style can be installed at a time: System UI keeps just the newest
+  imported style, so applying a Studio AOD clock replaces a custom style made in the
+  realme AOD app. After **Restore**, select that style again in Settings → Always-On
+  Display to bring it back.
 - AOD album artwork and playback buttons aren't available. See
   [docs/AOD-research.md](docs/AOD-research.md).
 - Applying shade colours or a lock screen restarts SystemUI, so the screen flickers
@@ -118,7 +128,10 @@ The app runs a small helper inside Shizuku's shell process (`ShellService`). Tha
   Theme Store's own apply service. It keeps your other theme parts, checks that the
   files arrived, and restores the clock engine selection.
 - **Blur:** sets SystemUI's blur property.
-- **AOD:** writes the same secure settings Realme's AOD app writes.
+- **AOD:** writes the same secure settings Realme's AOD app writes. A custom AOD clock goes
+  through System UI's own import route, the one the realme AOD editor uses: Studio stages
+  `layout.xml` and images under `Download/LockscreenStudio/.aod`, points
+  `Setting_AodFileUris` at them and lets System UI copy them in.
 
 Every change is backed up first under `/data/local/tmp/evan-lockscreen-*`, read back
 afterwards, and can be restored from the app. Nothing is patched, re-signed or

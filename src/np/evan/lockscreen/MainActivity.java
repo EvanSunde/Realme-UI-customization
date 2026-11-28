@@ -21,9 +21,9 @@ public final class MainActivity extends Activity {
  private String selectedIconPack="",pendingData="";private int selectedIconShape=0;private JSONObject deletedScene=null;
  private int delay=10,revision=0;private volatile byte[] backgroundPreview=new byte[0],subjectPreview=new byte[0];
  private static final String ORIGIN="https://appassets.androidplatform.net";
- private final Shizuku.UserServiceArgs serviceArgs=new Shizuku.UserServiceArgs(new ComponentName("np.evan.lockscreen",ShellService.class.getName())).daemon(true).processNameSuffix("theme_shell").version(13);
+ private final Shizuku.UserServiceArgs serviceArgs=new Shizuku.UserServiceArgs(new ComponentName("np.evan.lockscreen",ShellService.class.getName())).daemon(true).processNameSuffix("theme_shell").version(14);
  private final ServiceConnection connection=new ServiceConnection(){
-  public void onServiceConnected(ComponentName n,IBinder binder){shell=binder;binding=false;status("Shizuku connected. Your studio is ready.",false);if(ready)web.evaluateJavascript("if(typeof UI!=='undefined'){if(UI.tab==='aod')readAod();if(UI.tab==='shade')native('shadeRead');}",null);}
+  public void onServiceConnected(ComponentName n,IBinder binder){shell=binder;binding=false;status("Shizuku connected. Your studio is ready.",false);if(ready)web.evaluateJavascript("if(typeof UI!=='undefined'){if(UI.tab==='aod')readAod();if(UI.tab==='shade')native('shadeRead');if(UI.tab==='aoddesign')native('aodDesignRead');}",null);}
   public void onServiceDisconnected(ComponentName n){shell=null;binding=false;status("Shizuku disconnected. Start it and reconnect.",true);}
  };
  // Shizuku remembers the grant, so the studio reconnects by itself whenever Shizuku is running.
@@ -70,6 +70,7 @@ public final class MainActivity extends Activity {
  private void sendState(){try{
   JSONObject j=current();JSONArray names=new JSONArray(),all=presets();for(int i=0;i<all.length();i++)names.put(all.getJSONObject(i));
   j.put("shadeChoices",new JSONObject(prefs.getString("shadeChoices",ShadeJson.json(new ShadeOptions()).toString()))).put("shadePresets",new JSONArray(prefs.getString("shadePresets","[]"))).put("shadeDirty",prefs.getBoolean("shadeDirty",false));
+  j.put("aodDesign",new JSONObject(prefs.getString("aodDesign",AodDesign.json(new AodDesign.Options()).toString())));
   j.put("fresh",!prefs.contains("studioState")&&!prefs.contains("size")).put("presets",names).put("delay",delay).put("subjectReady",file(subjectName)!=null).put("photoReady",file(photoName)!=null).put("wallColors",wallColors()).put("nextAlarm",alarmText()).put("battery",batteryPercent()).put("iconPack",selectedIconPack).put("iconShape",selectedIconShape).put("revision",revision).put("status",message).put("busy",busy).put("connected",shell!=null&&shell.isBinderAlive());emit("state",j);
  }catch(Exception e){status(e.getMessage(),true);}}
  private void refreshPreviews(){final File photo=file(photoName),subject=file(subjectName);final int height=design.height;
@@ -88,6 +89,9 @@ public final class MainActivity extends Activity {
   if(action.equals("shadeSavePreset")){JSONArray a=new JSONArray(prefs.getString("shadePresets","[]"));if(a.length()>=12)throw new IOException("Delete a shade preset before adding another (12 maximum)");String name=j.optString("name","My shade").trim();if(name.isEmpty())name="My shade";a.put(new JSONObject().put("id",UUID.randomUUID().toString()).put("name",name.substring(0,Math.min(40,name.length()))).put("settings",ShadeJson.json(ShadeJson.parse(j.getJSONObject("settings")))));prefs.edit().putString("shadePresets",a.toString()).apply();emit("shadePresets",new JSONObject().put("presets",a));return;}
   if(action.equals("shadeDeletePreset")){JSONArray old=new JSONArray(prefs.getString("shadePresets","[]")),a=new JSONArray();for(int i=0;i<old.length();i++)if(!old.getJSONObject(i).optString("id").equals(j.optString("id")))a.put(old.getJSONObject(i));prefs.edit().putString("shadePresets",a.toString()).apply();emit("shadePresets",new JSONObject().put("presets",a));return;}
   if(action.equals("shadeBlur")){shadeAction(18,j.toString());return;}
+  if(action.equals("aodDesignChange")){prefs.edit().putString("aodDesign",AodDesign.json(AodDesign.parse(j)).toString()).apply();return;}
+  if(action.equals("aodDesignApply")){AodDesign.Options o=AodDesign.parse(j);prefs.edit().putString("aodDesign",AodDesign.json(o).toString()).apply();aodDesign(o);return;}
+  if(action.equals("aodDesignRead")||action.equals("aodDesignRestore")){customAction(action.equals("aodDesignRestore")?24:22,null);return;}
   if(action.equals("aodDisplayRead")||action.equals("aodDisplayApply")||action.equals("aodDisplayRestore")){displayAction(action.equals("aodDisplayApply")?20:action.equals("aodDisplayRestore")?21:19,j.toString());return;}
   if(action.equals("shadeRead")||action.equals("shadeApply")||action.equals("shadeRestore")){if(action.equals("shadeApply")){ShadeOptions options=ShadeJson.parse(j);prefs.edit().putString("shadeChoices",ShadeJson.json(options).toString()).putBoolean("shadeDirty",true).apply();}shadeAction(action.equals("shadeApply")?16:action.equals("shadeRestore")?17:15,j.toString());return;}
   if(action.equals("change")){design=DesignIO.parse(j.getJSONObject("design"));delay=Math.max(5,Math.min(30,j.optInt("delay",delay)));save();return;}
@@ -156,9 +160,28 @@ public final class MainActivity extends Activity {
  }
  private String call(int code,String path,int wait)throws Exception{
   IBinder remote=shell;if(remote==null||!remote.isBinderAlive())throw new IOException("Connect Shizuku first");Parcel data=Parcel.obtain(),reply=Parcel.obtain();
-  try{data.writeInterfaceToken(ShellService.DESCRIPTOR);if(code==1||code==5||code==10||code==13||code==16||code==18||code==20)data.writeString(path);if(code==1)data.writeInt(wait);if(!remote.transact(code,data,reply,0))throw new IOException("Reconnect Shizuku after updating the app");reply.readException();return reply.readString();}finally{data.recycle();reply.recycle();}
+  try{data.writeInterfaceToken(ShellService.DESCRIPTOR);if(code==1||code==5||code==10||code==13||code==16||code==18||code==20||code==23)data.writeString(path);if(code==1)data.writeInt(wait);if(!remote.transact(code,data,reply,0))throw new IOException("Reconnect Shizuku after updating the app");reply.readException();return reply.readString();}finally{data.recycle();reply.recycle();}
  }
  private void shadeAction(int code,String payload){if(busy)return;if(shell==null||!shell.isBinderAlive()){status("Connect Shizuku before reading or applying the shade.",true);return;}busy=true;status(code==16?"Applying shade colours and preserving the clock…":code==17?"Restoring the shade backup…":code==18?"Changing blur…":"Reading native shade state…",false);worker.execute(()->{try{String result=call(code,payload,0);if(result==null||!result.startsWith("SHADE:"))throw new IOException(result==null?"No shade response":result);JSONObject state=new JSONObject(result.substring(6));runOnUiThread(()->{busy=false;if(code==16||code==17)prefs.edit().putBoolean("shadeDirty",state.optBoolean("error")).apply();emit("shade",state);status(state.optString("note"),state.optBoolean("error"));});}catch(Exception e){runOnUiThread(()->{busy=false;status("Shade: "+e.getMessage(),true);});}});}
+ /** Draws the AOD design on this phone (Studio fonts live in the app), exports it, then asks the helper to install it. */
+ private void aodDesign(AodDesign.Options options){
+  if(busy)return;if(shell==null||!shell.isBinderAlive()){status("Connect Shizuku before applying an AOD clock.",true);return;}
+  busy=true;status("Drawing your AOD clock…",false);
+  worker.execute(()->{Uri saved=null;boolean complete=false;try{
+   byte[] bytes=AodDesign.zip(AodDesign.render(options));String filename="Lockscreen-AOD-"+System.currentTimeMillis()+".zip";
+   ContentValues v=new ContentValues();v.put(MediaStore.MediaColumns.DISPLAY_NAME,filename);v.put(MediaStore.MediaColumns.MIME_TYPE,"application/zip");v.put(MediaStore.MediaColumns.RELATIVE_PATH,"Download/LockscreenStudio");v.put(MediaStore.MediaColumns.IS_PENDING,1);
+   saved=getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,v);if(saved==null)throw new IOException("Cannot create the AOD export");
+   try(OutputStream out=getContentResolver().openOutputStream(saved)){if(out==null)throw new IOException("Cannot write the AOD export");out.write(bytes);}
+   v.clear();v.put(MediaStore.MediaColumns.IS_PENDING,0);getContentResolver().update(saved,v,null,null);complete=true;
+   runOnUiThread(()->status("Installing your AOD clock through System UI…",false));
+   String result=call(23,new File(Environment.getExternalStorageDirectory(),"Download/LockscreenStudio/"+filename).getPath(),0);
+   // The helper keeps its own staged copy; the export is only the hand-over file.
+   try{getContentResolver().delete(saved,null,null);}catch(Exception ignored){}
+   customResult(result);
+  }catch(Exception e){if(saved!=null&&!complete)try{getContentResolver().delete(saved,null,null);}catch(Exception ignored){}runOnUiThread(()->{busy=false;status("AOD clock: "+e.getMessage(),true);});}});
+ }
+ private void customAction(int code,String payload){if(busy)return;if(shell==null||!shell.isBinderAlive()){status("Connect Shizuku before changing the AOD clock.",true);return;}busy=true;status(code==24?"Restoring the previous AOD style…":"Reading the AOD clock state…",false);worker.execute(()->{try{customResult(call(code,payload,0));}catch(Exception e){runOnUiThread(()->{busy=false;status("AOD clock: "+e.getMessage(),true);});}});}
+ private void customResult(String result)throws Exception{if(result==null||!result.startsWith("AODCUSTOM:"))throw new IOException(result==null?"No AOD response":result);JSONObject state=new JSONObject(result.substring(10));runOnUiThread(()->{busy=false;emit("aodCustom",state);status(state.optString("note"),state.optBoolean("error"));});}
  private void displayAction(int code,String payload){if(busy)return;if(shell==null||!shell.isBinderAlive()){status("Connect Shizuku before changing Always-On Display.",true);return;}busy=true;status(code==20?"Updating Always-On Display…":code==21?"Restoring Always-On Display settings…":"Reading Always-On Display settings…",false);worker.execute(()->{try{String result=call(code,payload,0);if(result==null||!result.startsWith("AODDISPLAY:"))throw new IOException(result==null?"No AOD response":result);JSONObject state=new JSONObject(result.substring(11));runOnUiThread(()->{busy=false;emit("aodDisplay",state);status(state.optString("note"),state.optBoolean("error"));});}catch(Exception e){runOnUiThread(()->{busy=false;status("AOD: "+e.getMessage(),true);});}});}
  private void generate(boolean apply){if(busy)return;if(apply&&(shell==null||!shell.isBinderAlive())){status("Connect Shizuku before applying. Export works without it.",true);return;}if(design.depth&&design.background!=2&&file(subjectName)==null){status("Import a transparent subject PNG first.",true);return;}
   busy=true;status("Building your scene. Keep the studio open until Theme Store reports completion and the clock is selected.",false);final ThemeBuilder.Design snapshot=design.copy();final File photo=file(photoName),subject=file(subjectName);

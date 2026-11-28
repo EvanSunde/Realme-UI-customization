@@ -42,6 +42,7 @@ run('java','-cp',os.pathsep.join(str(p) for p in [BUILD/'tests',classes,TOOLS/'a
 run('java','-cp',os.pathsep.join(str(p) for p in [BUILD/'tests',classes,TOOLS/'android.jar']),'AodCheck')
 run('java','-cp',os.pathsep.join(str(p) for p in [BUILD/'tests',classes,TOOLS/'android.jar']),'ShadeCheck')
 run('java','-cp',os.pathsep.join(str(p) for p in [BUILD/'tests',classes,TOOLS/'android.jar']),'AodDisplayCheck')
+run('java','-cp',os.pathsep.join(str(p) for p in [BUILD/'tests',classes,TOOLS/'android.jar']),'AodDesignCheck')
 jar=BUILD/'app-classes.jar'
 with zipfile.ZipFile(jar,'w') as z:
  for file in sorted(classes.rglob('*.class')):z.write(file,file.relative_to(classes))
