@@ -17,6 +17,18 @@ public final class ShadeLab {
  private static boolean property(String value){return value!=null&&(value.isEmpty()||value.matches("-?[0-9]{1,6}"));}
  private void blur(String value)throws Exception{if(!property(value))throw new IOException("Invalid blur backup");cmd("/system/bin/setprop","debug.systemui.gaussblur_level",value);if(!blur().equals(value))throw new IOException("Blur property readback differs");}
  private File backup(){return new File(work,"before-studio.bin");}
+ /** Android's own window blur (Developer options → Allow window-level blurs). It is the blur behind the shade; realme's blur property only tunes it. Applies live, no restart. */
+ public static final String WINDOW_BLUR="disable_window_blurs";
+ private File windowBackup(){return new File(work,"window-blur.txt");}
+ private static boolean windowValue(String v){return v!=null&&(v.equals("null")||v.equals("0")||v.equals("1"));}
+ private String windowSetting()throws Exception{String v=cmd("/system/bin/settings","--user","0","get","global",WINDOW_BLUR).trim();if(!windowValue(v))throw new IOException("Unrecognized window blur setting");return v;}
+ private void windowSetting(String v)throws Exception{if(!windowValue(v))throw new IOException("Invalid window blur backup");if(v.equals("null"))cmd("/system/bin/settings","--user","0","delete","global",WINDOW_BLUR);else cmd("/system/bin/settings","--user","0","put","global",WINDOW_BLUR,v);if(!windowSetting().equals(v))throw new IOException("Window blur readback differs");}
+ public boolean windowBlur()throws Exception{return !windowSetting().equals("1");}
+ public boolean canRestore(){return hasBackup()||windowBackup().isFile();}
+ public synchronized String windowBlur(boolean on)throws Exception{
+  user();String original=windowSetting();if(!windowBackup().isFile())NativeThemeFiles.atomic(windowBackup(),original.getBytes("UTF-8"));
+  windowSetting(on?"0":"1");note=on?"Blur behind the shade is on.":"Blur behind the shade is off, so the shade is see-through. This is Android's window blur, so other blurred windows stop blurring too. Turn it back on here, or use Restore.";return note;
+ }
  public boolean hasBackup(){return backup().isFile();}
  public String note(){return note;}
  private static byte[] backupBytes(byte[] module,String prop)throws Exception{ByteArrayOutputStream b=new ByteArrayOutputStream();try(DataOutputStream out=new DataOutputStream(b)){out.writeInt(0x53484431);out.writeUTF(prop);out.writeInt(module==null?-1:module.length);if(module!=null)out.write(module);}return b.toByteArray();}
@@ -37,7 +49,13 @@ public final class ShadeLab {
   if(!hasBackup())NativeThemeFiles.atomic(backup(),backupBytes(NativeThemeFiles.capture(root).get(NativeThemeFiles.SYSTEMUI),original));
   blur(Integer.toString(mode));cmd("/system/bin/am","crash","--user","0","com.android.systemui");note="Blur updated. Debug properties reset after a reboot; apply blur again after restarting the phone.";return note;
  }
- public synchronized String restore()throws Exception{user();Before b=before();Map<String,byte[]> current=NativeThemeFiles.capture(root);if(b.module==null)current.remove(NativeThemeFiles.SYSTEMUI);else current.put(NativeThemeFiles.SYSTEMUI,b.module);return install(current,engine(),b.prop,"Restored the SystemUI module and blur value captured before the first Studio shade apply. Current clock and other theme resources were retained.");}
+ public synchronized String restore()throws Exception{
+  user();if(!canRestore())throw new IOException("Nothing to restore yet");String done="";
+  if(windowBackup().isFile()){String v=new String(NativeThemeFiles.read(windowBackup()),"UTF-8").trim();windowSetting(v);windowBackup().delete();done="Window blur is back to how it was. ";}
+  if(!hasBackup()){note=done.trim();return note;}
+  return restoreColours(done);
+ }
+ private String restoreColours(String done)throws Exception{Before b=before();Map<String,byte[]> current=NativeThemeFiles.capture(root);if(b.module==null)current.remove(NativeThemeFiles.SYSTEMUI);else current.put(NativeThemeFiles.SYSTEMUI,b.module);return install(current,engine(),b.prop,done+"Restored the SystemUI module and blur value captured before the first Studio shade apply. Current clock and other theme resources were retained.");}
  private String install(Map<String,byte[]> target,String[] selected,String prop,String success)throws Exception{
   if(!target.containsKey("wallpaper"))target.put("wallpaper",NativeThemeFiles.emptyZip());
   // Each export is a full copy of the current theme; keep at most the one being imported.
@@ -58,10 +76,10 @@ public final class ShadeLab {
  /** Oplus rejects every theme package except icons, lockscreen and launcher while night mode is active (OplusBaseFile.rejectTheme). */
  public static final String DARK="Realme's theme engine ignores notification shade theme colours while dark mode is on; blur is not a theme resource.";
  private boolean night()throws Exception{return cmd("/system/bin/cmd","uimode","night").contains("Night mode: yes");}
- public static final class Readback {public String text,blur="";public boolean night;public final Map<String,String> colors=new LinkedHashMap<>();}
+ public static final class Readback {public String text,blur="";public boolean night,windowBlur=true;public final Map<String,String> colors=new LinkedHashMap<>();}
  /** One capture of the native theme serves both the readable report and the editor's colour readback. */
  public synchronized Readback readback()throws Exception{
-  Readback r=new Readback();r.night=night();r.blur=blur();StringBuilder b=new StringBuilder("Shade controls · user 0\nDark mode: ").append(r.night?"on (shade theme colours paused)":"off").append("\nBlur property: ").append(r.blur.isEmpty()?"device default":r.blur).append("\nBackup: ").append(hasBackup()?"available":"not captured yet");
+  Readback r=new Readback();r.night=night();r.blur=blur();r.windowBlur=windowBlur();StringBuilder b=new StringBuilder("Shade controls · user 0\nDark mode: ").append(r.night?"on (shade theme colours paused)":"off").append("\nBlur property: ").append(r.blur.isEmpty()?"device default":r.blur).append("\nWindow blur: ").append(r.windowBlur?"on":"off").append(windowBackup().isFile()?" (original saved)":"").append("\nBackup: ").append(hasBackup()?"available":"not captured yet");
   String[] e=engine();b.append("\nEngine package: ").append(e[0]).append("\nEngine class: ").append(e[1]);
   Map<String,byte[]> m=current();b.append("\nNative resource files: ").append(m.size());byte[] module=m.get(NativeThemeFiles.SYSTEMUI);b.append("\nSystemUI module: ").append(module==null?"none":module.length+" bytes");
   if(module!=null){byte[] c=NativeThemeFiles.unzip(module).get("assets/colors.xml");if(c!=null){org.w3c.dom.NodeList nodes=NativeThemeFiles.xml(c).getDocumentElement().getChildNodes();for(int i=0;i<nodes.getLength();i++)if(nodes.item(i) instanceof org.w3c.dom.Element){org.w3c.dom.Element el=(org.w3c.dom.Element)nodes.item(i);if(ShadeOptions.KEYS.contains(el.getAttribute("name"))){r.colors.put(el.getAttribute("name"),el.getTextContent());b.append("\n").append(el.getAttribute("name")).append(": ").append(el.getTextContent());}}}}

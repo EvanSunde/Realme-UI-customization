@@ -10,12 +10,13 @@ public final class ShadeCheck {
  static void fails(Task t,String message)throws Exception{boolean failed=false;try{t.run();}catch(Exception e){failed=true;}check(failed,message);}
  static byte[] utf(String s)throws Exception{return s.getBytes("UTF-8");}
  static class Phone implements ShadeLab.Phone {
-  File root;String store="com.oplus.themestore",component="";String blur="3",pkg=EngineSelection.ENGINE,cls=EngineSelection.ENGINE_CLASS,badRead=null;boolean night=false,reject=false,stall=false;int imports=0,restarts=0,writes=0;
+  File root;String store="com.oplus.themestore",component="";String blur="3",pkg=EngineSelection.ENGINE,cls=EngineSelection.ENGINE_CLASS,badRead=null,windows="null";boolean night=false,reject=false,stall=false;int imports=0,restarts=0,writes=0;
   Phone(File root){this.root=root;}
   public String run(String... a)throws Exception{
    String binary=new File(a[0]).getName();
    if(binary.equals("settings")){
-    check(a[1].equals("--user")&&a[2].equals("0"),"Settings must target user 0");String mode=a[3],key=a[5];boolean p=key.equals(EngineSelection.PKG_KEY);
+    check(a[1].equals("--user")&&a[2].equals("0"),"Settings must target user 0");String mode=a[3],key=a[5];
+    if(a[4].equals("global")){check(key.equals(ShadeLab.WINDOW_BLUR),"Only the window blur global is touched");if(mode.equals("get"))return windows;windows=mode.equals("delete")?"null":a[6];return "";}boolean p=key.equals(EngineSelection.PKG_KEY);
     if(mode.equals("get"))return badRead!=null?badRead:p?pkg:cls;
     writes++;if(p)pkg=mode.equals("delete")?"null":a[6];else cls=mode.equals("delete")?"null":a[6];return "";
    }
@@ -62,6 +63,11 @@ public final class ShadeCheck {
    o.panelEnabled=true;lab.apply(o);ShadeLab.Readback day=lab.readback();check(!day.night&&day.colors.get(ShadeOptions.PANEL).equals("#8080CBC4")&&day.colors.size()==1&&day.text.contains(ShadeOptions.PANEL),"One readback returns the report and managed colours");o.panelEnabled=false;
    // Blur alone skips the theme import entirely.
    imports=p.imports;int restarts=p.restarts;lab.blurOnly(2);check(p.blur.equals("2")&&p.imports==imports&&p.restarts==restarts+1,"Blur-only sets the property and restarts SystemUI without importing");fails(()->lab.blurOnly(4),"Reject unsupported blur mode");check(p.blur.equals("2"),"Rejected blur leaves the property");
+   // Window blur: live global switch, original kept once, restored exactly, no import or restart.
+   imports=p.imports;restarts=p.restarts;check(lab.readback().windowBlur,"Window blur reads as on by default");lab.windowBlur(false);check(p.windows.equals("1")&&p.imports==imports&&p.restarts==restarts,"Window blur off is live, without import or restart");check(!lab.readback().windowBlur&&lab.readback().text.contains("Window blur: off"),"Readback reports window blur off");
+   lab.windowBlur(true);lab.windowBlur(false);check(lab.canRestore(),"Window blur change is restorable");p.badRead=null;
+   lab.restore();check(p.windows.equals("null")&&lab.readback().windowBlur,"Restore puts the original window blur back");
+   ShadeLab fresh=new ShadeLab(p,root,new File(dir,"window-only"),new File(dir,"exports"));fresh.windowBlur(false);imports=p.imports;check(fresh.canRestore()&&!fresh.hasBackup(),"Window blur alone is restorable");fresh.restore();check(p.windows.equals("null")&&p.imports==imports&&!fresh.canRestore(),"Window-only restore skips the theme import");
    check(p.component.equals("com.oplus.themestore/com.nearme.themespace.services.ThemeApplyService"),"Default Theme Store apply service");
    p.store="com.heytap.themestore";lab.blurOnly(1);lab.apply(o);check(p.component.equals("com.heytap.themestore/com.nearme.themespace.services.ThemeApplyService"),"HeyTap Theme Store package is used when installed");p.store="com.oplus.themestore";
    o.panelAlpha=101;imports=p.imports;fails(()->lab.apply(o),"Invalid alpha");check(p.imports==imports,"Invalid alpha never imports");o.panelAlpha=50;

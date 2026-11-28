@@ -21,7 +21,7 @@ public final class MainActivity extends Activity {
  private String selectedIconPack="",pendingData="";private int selectedIconShape=0;private JSONObject deletedScene=null;
  private int delay=10,revision=0;private volatile byte[] backgroundPreview=new byte[0],subjectPreview=new byte[0];
  private static final String ORIGIN="https://appassets.androidplatform.net";
- private final Shizuku.UserServiceArgs serviceArgs=new Shizuku.UserServiceArgs(new ComponentName("np.evan.lockscreen",ShellService.class.getName())).daemon(true).processNameSuffix("theme_shell").version(14);
+ private final Shizuku.UserServiceArgs serviceArgs=new Shizuku.UserServiceArgs(new ComponentName("np.evan.lockscreen",ShellService.class.getName())).daemon(true).processNameSuffix("theme_shell").version(15);
  private final ServiceConnection connection=new ServiceConnection(){
   public void onServiceConnected(ComponentName n,IBinder binder){shell=binder;binding=false;status("Shizuku connected. Your studio is ready.",false);if(ready)web.evaluateJavascript("if(typeof UI!=='undefined'){if(UI.tab==='aod')readAod();if(UI.tab==='shade')native('shadeRead');}",null);}
   public void onServiceDisconnected(ComponentName n){shell=null;binding=false;status("Shizuku disconnected. Start it and reconnect.",true);}

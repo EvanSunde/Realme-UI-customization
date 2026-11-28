@@ -53,8 +53,10 @@ backs up everything before it changes it, and can put it all back with one tap.
   large tiles. Notification text keeps the phone's colours.
 - 10 built-in looks (Frosted white, Clear glass, Ocean, Mint, Lavender, Rose, Sunset
   amber, Graphite…) and your own saved looks.
-- **Instant blur**: change only the shade blur in about a second, without a theme
-  import. It also works in dark mode.
+- **Blur behind the shade** on/off, live and restorable. With panel and card opacity at 0 %
+  the shade is see-through, apart from a light dim that Android draws.
+- **Blur style**: tune realme's dimming and wallpaper zoom without a theme import. It also
+  works in dark mode.
 
 **Always-On Display**
 - Turn AOD on or off and choose **All day**, **Scheduled** (from/until) or **Power saving**.
@@ -120,7 +122,10 @@ After a phone restart, start Shizuku again; Shizuku can't start itself without r
 - **Shade colours only show in light mode.** Realme's theme engine ignores
   SystemUI theme colours while dark mode is on, and this can't be changed without root.
   Blur still works in dark mode. See [docs/Shade-dark-mode.md](docs/Shade-dark-mode.md).
-- The blur setting resets after a reboot; tap **Apply blur** again.
+- The blur style resets after a reboot; tap **Apply style** again. Turning blur off uses
+  Android's window-blur setting, so other blurred windows stop blurring too.
+- A light dim behind the shade always stays. Android takes its colour from its own theme, which
+  a System UI theme can't override.
 - Only one custom AOD style can be installed at a time: System UI keeps just the newest
   imported style, so applying a Studio AOD clock replaces a custom style made in the
   realme AOD app. After **Restore**, select that style again in Settings → Always-On

@@ -47,11 +47,11 @@ public final class ShellService extends Binder {
  }
  private String shadeAction(int code,Parcel data)throws Exception{
   boolean error=false;String note=shade.note(),report="";
-  try{if(code!=15&&recovery.pending())throw new IOException("Keep or revert the clock theme before changing the shade");if(code==16)note=shade.apply(ShadeJson.parse(new org.json.JSONObject(data.readString())));else if(code==17)note=shade.restore();else if(code==18)note=shade.blurOnly(new org.json.JSONObject(data.readString()).getInt("blurMode"));}
+  try{if(code!=15&&recovery.pending())throw new IOException("Keep or revert the clock theme before changing the shade");if(code==16)note=shade.apply(ShadeJson.parse(new org.json.JSONObject(data.readString())));else if(code==17)note=shade.restore();else if(code==18){org.json.JSONObject j=new org.json.JSONObject(data.readString());note=j.has("windowBlur")?shade.windowBlur(j.getBoolean("windowBlur")):shade.blurOnly(j.getInt("blurMode"));}}
   catch(Exception e){error=true;note=e.getMessage();}
   ShadeLab.Readback r=null;try{r=shade.readback();report=r.text;}catch(Exception e){report="Readback unavailable: "+e.getMessage();if(!error){error=true;note=report;}}
-  org.json.JSONObject colors=new org.json.JSONObject();String blur="";boolean night=false;if(r!=null){for(Map.Entry<String,String> c:r.colors.entrySet())colors.put(c.getKey(),c.getValue());blur=r.blur;night=r.night;}
-  return "SHADE:"+new org.json.JSONObject().put("error",error).put("note",note).put("report",report).put("backup",shade.hasBackup()).put("blur",blur).put("night",night).put("colors",colors).toString();
+  org.json.JSONObject colors=new org.json.JSONObject();String blur="";boolean night=false,windowBlur=true;if(r!=null){for(Map.Entry<String,String> c:r.colors.entrySet())colors.put(c.getKey(),c.getValue());blur=r.blur;night=r.night;windowBlur=r.windowBlur;}
+  return "SHADE:"+new org.json.JSONObject().put("error",error).put("note",note).put("report",report).put("backup",shade.canRestore()).put("blur",blur).put("windowBlur",windowBlur).put("night",night).put("colors",colors).toString();
  }
  /** Whether the installed AOD app contains an entry, read straight from its APK. */
  private boolean aodAsset(String entry)throws Exception{

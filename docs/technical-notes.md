@@ -296,6 +296,30 @@ decompiled engine):
   them into the style, so writing the settings alone would not refresh the display.
 
 
+## See-through shade (0.11.3)
+
+Checked on the RMX3521 on 28 November 2026 with panel, card and card-over-blur colours at alpha 0
+and twelve other background resources set to vivid test colours:
+
+- **Colours are already fully clear at 0 %.** No panel or card colour was left. None of
+  `notification_shade_panel_bg_mask_color`, `notification_shade_background_color(_compass)`,
+  `notification_material_background_dimmed_color(_compass)`, `blur_cover_color`, `opaque_scrim`,
+  `media_panel_bg(_blur)` or `seed_blur_background_color` showed in the shade.
+  `lockscreen_notification_bg` only colours the lock screen's Clear button.
+- **The blur is Android's window blur.** `debug.systemui.gaussblur_level` does not switch it
+  off. `ScrimUtil` only reads it as low (1), middle (2) or high (3): low raises the scrim alpha
+  from 0.8 to 0.98 and changes quick-settings icon colours; high adds wallpaper zoom and
+  heads-up blur. 0 matches none of them. The earlier "Off · see-through" label was wrong and is
+  now "Style 0". `GaussBlurUtils.isGaussBlurDisabled` depends only on a build feature flag
+  and super power saving.
+- **Global `disable_window_blurs=1`** (Developer options → Allow window-level blurs) removed the
+  blur at once, with no restart. `ShadeLab.windowBlur` writes it, keeps the original value in
+  `window-blur.txt`, and **Restore** writes the original back (or deletes the setting if it was
+  unset). That restore runs on its own, without a theme import, when no colour backup exists.
+- **The dim stays.** `ScrimController.updateThemeColors` takes the scrim colours from framework
+  attributes (`colorBackgroundFloating`, `materialColorSurface`), and the scrim alpha is fixed
+  in `ScrimStateExImp.getScrimAlpha`. A SystemUI theme module can't reach either.
+
 ## Quick settings text (0.11.2)
 
 Probed on the RMX3521 on 28 November 2026 by adding resources to the live SystemUI theme module
