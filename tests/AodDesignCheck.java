@@ -49,15 +49,17 @@ public final class AodDesignCheck {
   o=new AodDesign.Options();o.clock="digits";xml=AodDesign.layout(o);check(!xml.contains("hourDigit"),"Image digits have no hour-digit switch");
   check(xml.startsWith("<?xml")&&xml.contains("<NumberClockView")&&xml.contains("numberImagePrefix=\"sd\"")&&xml.contains("direction=\"horizontal\""),"Studio-font digits use the image clock");
   check(xml.contains("<DateView")&&xml.contains("<AodMediaView")&&xml.contains("<BatteryView")&&xml.contains("<NotificationView"),"Information views are included by default");
-  List<String> names=AodDesign.images(o);check(names.size()==14&&names.contains("sd_0.png")&&names.contains("sd_9.png")&&names.contains("sd_colon.png")&&names.contains("zt_0.png")&&names.contains("zt_2.png"),"Digits 0-9, a colon and the covering tens digits");
-  { // Two-digit hour with Studio digits: four TimeImageView digits, the tens over a fixed 0, sized like NumberClockView.
-   AodDesign.Options z=new AodDesign.Options();z.clock="digits";z.digitW=298;z.digitH=424;z.colonW=189;String zx=AodDesign.layout(z);
-   check(!zx.contains("<NumberClockView")&&zx.contains("groupLayout=\"overlay\"")&&zx.indexOf("imageName=\"sd_0.png\"")<zx.indexOf("numberDigits=\"hourTens\" numberImagePrefix=\"zt_\""),"Tens digit sits over a fixed 0");
-   for(String d:new String[]{"hourOnes","minuteTens","minuteOnes"})check(zx.contains("numberDigits=\""+d+"\" numberImagePrefix=\"sd_\""),"Digit "+d);
-   check(zx.contains("width=\"77\" height=\"110\"")&&zx.contains("width=\"49\" height=\"110\" imageName=\"sd_colon.png\""),"Same on-screen size as NumberClockView "+zx);
+  List<String> names=AodDesign.images(o);check(names.size()==11&&names.contains("sd_0.png")&&names.contains("sd_9.png")&&names.contains("sd_colon.png"),"Digits 0-9 and a colon");
+  { // Own 24-hour time for Studio digits: each digit image picked by a VariUI expression on #hour/#minute, sized like NumberClockView.
+   AodDesign.Options z=new AodDesign.Options();z.clock="digits";z.digitW=298;z.digitH=424;z.colonW=189;
+   check(AodDesign.layout(z).contains("<NumberClockView"),"Phone setting by default");z.hour24=true;String zx=AodDesign.layout(z);
+   check(!zx.contains("<NumberClockView")&&!zx.contains("TimeImageView")&&!zx.contains("overlay\">\n     <AodImageView"),"No image clock or layered zero");
+   for(String e:new String[]{"#hour/10","#hour%10","#minute/10","#minute%10"})check(zx.contains("imageName=\"'sd_'+int("+e+")+'.png'\""),"Digit expression "+e);
+   check(zx.indexOf("#hour/10")<zx.indexOf("#hour%10")&&zx.indexOf("#hour%10")<zx.indexOf("sd_colon.png")&&zx.indexOf("sd_colon.png")<zx.indexOf("#minute/10"),"HH:MM order");
+   check(zx.contains("width=\"77\" height=\"110\"")&&zx.contains("width=\"49\" height=\"110\" imageName=\"sd_colon.png\""),"Same on-screen size as NumberClockView");
    z.stacked=true;zx=AodDesign.layout(z);check(!zx.contains("sd_colon")&&zx.split("groupLayout=\"horizontal\"",-1).length==4,"Stacked: hours row over minutes row (plus the notification row)");
    z.stretchX=150;z.stacked=false;check(AodDesign.layout(z).contains("width=\"116\" height=\"110\""),"Stretch widens the digits");
-   z.zeroHour=false;zx=AodDesign.layout(z);check(zx.contains("<NumberClockView")&&!zx.contains("TimeImageView")&&!AodDesign.images(z).contains("zt_1.png"),"Single-digit hour keeps the image clock");
+   check(AodDesign.images(z).size()==11,"No extra images");z.digitW=0;check(AodDesign.layout(z).contains("<NumberClockView"),"Falls back to the image clock before render sizes the digits");
   }
   o.stacked=true;o.align="left";o.date=false;o.music=false;o.battery=false;o.notifications=false;xml=AodDesign.layout(o);
   check(xml.contains("direction=\"vertical\"")&&xml.contains("marginLeft=\"28\"")&&xml.contains("gravity=\"left\"")&&!xml.contains("<DateView")&&!xml.contains("<NotificationView"),"Stacked, left aligned, information off");

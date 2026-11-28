@@ -124,18 +124,19 @@ attribute that the stock layouts in the same AOD app use:
   now writes `hourDigit="2"` by default (Clock → Hour → 05:42). `NumberClockView` (Studio-font
   image digits) always formats with `abbrev_current_12time` (`h:mm`) and has no such
   attribute, so it shows 5:42 in 12-hour time.
-- **Studio digits with a two-digit hour (0.12.2).** Checked on the RMX3521 with four probe
-  layouts. `TimeImageView` (`numberDigits` = `hourTens`, `hourOnes`, `minuteTens` or `minuteOnes`)
-  draws `numberImagePrefix` + digit + `.png` from the imported folder and updates every minute.
-  Files without `.png` are not found. In 12-hour time it hides `hourTens` when it is 0. Attribute
-  values that aren't plain numbers are parsed as VariUI expressions, but `visibility` isn't one of
-  those attributes (even `"0"` hides the view), so the 0 can't be switched by expression. Instead
-  the tens slot is a `groupLayout="overlay"` group: a fixed `sd_0.png` under the `hourTens`
-  digit, whose `zt_0…2.png` images carry an opaque black copy of the 0's shape (grown by
-  `h/120` px). From 1 to 9 o'clock the tens view is hidden and the fixed 0 shows; at 10–12 the
-  "1" and its backing cover it. The probe showed 05:52, and a covering digit hid the 0
-  completely. Over a full-screen depth subject the backing is a dark 0-shaped patch behind
-  the 1, but only at 10–12 o'clock.
+- **Studio digits in their own 24-hour time (0.12.3).** Checked on the RMX3521 with five probe
+  layouts. An attribute value that isn't a plain number is parsed as a VariUI expression for
+  numeric attributes (`width`, `height`, margins, `zoomX`, `textSize`…), and `imageName`, `text`,
+  `numberDigits` and `layoutBackground` become string expressions when they contain `#` or `@`.
+  `visibility` is a fixed keyword (even `"0"` hides the view). With
+  `imageName="'sd_'+int(#hour/10)+'.png'"` the AOD showed 2 at 23:05 on a phone set to 12-hour
+  time, and `int(#minute%10)` moved from 5 to 6 a minute later. `formatDate('HH')` drew nothing.
+  Studio digits with **Time → 24-hour** are therefore four `AodImageView`s whose image names are
+  `#hour/10`, `#hour%10`, `#minute/10` and `#minute%10`, plus the colon. **Phone setting** keeps
+  `NumberClockView`. `TimeImageView` (`numberDigits`, `numberImagePrefix` + digit + `.png`) also
+  works but follows the phone's 12/24-hour setting and hides a leading hour 0 in 12-hour time.
+  0.12.2 covered that 0 with a layered fixed 0, which looked wrong at 10–12 o'clock; it was removed.
+
 
 **Match my lock-screen clock** copies:
 - weight, stacking (for any multi-line lock-screen layout) and alignment;
