@@ -51,12 +51,29 @@ results from the phone, not just static analysis:
   can't be confused.
 - Music mode and the custom clock don't overwrite each other's style folder.
 
+**Position.** The AOD ignores the layout's top margins, padding and `gravity="top"`. It keeps
+the content centred and moves it around the screen for burn-in protection, just as with the
+stock styles. 0.10.1 removed the height setting for this reason.
+
+**0.10.1 defaults and colours.**
+- **Phone font.** The default clock is `TimeView` with `textWidget` (weight) and
+  `linearGradientColors`. `textStroke="true"` is written for the outline finish. The date,
+  media and battery views get the same three attributes, for text weight and the solid,
+  gradient and outline text finishes. Weight and gradients were seen on the phone; outline
+  (`textStroke`) is written as the firmware's attribute but hasn't been seen on the phone yet.
+- **Wallpaper colours.** The editor takes Studio's photo palette, the Studio gradient, or
+  the system lock wallpaper's `WallpaperColors`. Both sources list colours by how much of the
+  image they cover, so the editor uses the first one that is reasonably colourful
+  (saturation ≥ 0.18). Clock colour 1 is that hue at lightness 0.74, and the text colour is
+  that hue at lightness 0.87 and lower saturation. The second colour, used by gradients, is
+  the next different hue. Grey wallpapers give neutral greys. Editing a colour turns matching
+  off. The installed AOD keeps its colours until Apply runs again.
+
 **Match my lock-screen clock** copies:
-- font, weight, finish (if it suits the AOD), colours, glow and alignment;
-- stacking, for any multi-line lock-screen layout;
+- weight, stacking (for any multi-line lock-screen layout) and alignment;
 - size: the AOD digit size is the lock-screen size × 1.3 / 3 dp;
-- position: the lock-screen clock's centre (12 % + vpos × 1.1 % of the height) becomes the
-  AOD clock's top edge.
+- with Studio fonts, also the font and the finish (if it suits the AOD);
+- the lock-screen clock colours only when wallpaper matching is off.
 
 ## Unreleased: pieces, extras, charging and depth
 

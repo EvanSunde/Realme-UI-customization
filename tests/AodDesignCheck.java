@@ -26,9 +26,14 @@ public final class AodDesignCheck {
  public static void main(String[] args)throws Exception{
   // Layout: pure XML for each clock type.
   AodDesign.Options o=new AodDesign.Options();String xml=AodDesign.layout(o);
+  check(xml.contains("<TimeView")&&xml.contains("textWidget=\"800\"")&&xml.contains("linearGradientColors=\"#FFFFFF|#BBA7FF\"")&&AodDesign.images(o).isEmpty(),"Default: bold phone font with a gradient, no images");
+  check(xml.contains("<GroupLayout gravity=\"center\"")&&!xml.contains("marginTop=\"240\""),"Centred: the AOD moves it for burn-in protection");
+  o.textFinish="gradient";o.dateColor="#112233";o.dateColor2="#445566";o.textWeight=700;xml=AodDesign.layout(o);
+  check(xml.contains("<DateView")&&xml.contains("linearGradientColors=\"#112233|#445566\"")&&xml.contains("textWidget=\"700\""),"Text gradient and weight");
+  o.textFinish="outline";o.finish="outline";xml=AodDesign.layout(o);check(xml.contains("textStroke=\"true\"")&&!xml.contains("textStroke=\"false\""),"Outline clock and text");
+  o=new AodDesign.Options();o.clock="digits";xml=AodDesign.layout(o);
   check(xml.startsWith("<?xml")&&xml.contains("<NumberClockView")&&xml.contains("numberImagePrefix=\"sd\"")&&xml.contains("direction=\"horizontal\""),"Studio-font digits use the image clock");
   check(xml.contains("<DateView")&&xml.contains("<AodMediaView")&&xml.contains("<BatteryView")&&xml.contains("<NotificationView"),"Information views are included by default");
-  check(xml.contains("marginTop=\"240\""),"Height is a percentage of the 800 dp screen");
   List<String> names=AodDesign.images(o);check(names.size()==11&&names.contains("sd_0.png")&&names.contains("sd_9.png")&&names.contains("sd_colon.png"),"Digits 0-9 and a colon");
   o.stacked=true;o.align="left";o.date=false;o.music=false;o.battery=false;o.notifications=false;xml=AodDesign.layout(o);
   check(xml.contains("direction=\"vertical\"")&&xml.contains("marginLeft=\"28\"")&&xml.contains("gravity=\"left\"")&&!xml.contains("<DateView")&&!xml.contains("<NotificationView"),"Stacked, left aligned, information off");
@@ -38,8 +43,8 @@ public final class AodDesignCheck {
   o.dial="none";check(!AodDesign.layout(o).contains("dial.png")&&AodDesign.images(o).size()==3,"Hands only has no dial image");
   o=new AodDesign.Options();o.clock="system";o.finish="gradient";o.color="#ff0000";o.color2="#00ff00";o.weight=900;xml=AodDesign.layout(o);
   check(xml.contains("<TimeView")&&xml.contains("linearGradientColors=\"#FF0000|#00FF00\"")&&xml.contains("textWidget=\"900\"")&&AodDesign.images(o).isEmpty(),"Phone font uses TimeView with a gradient and weight");
-  o=new AodDesign.Options();o.clock="evil";o.font="../x";o.finish="photo";o.align="up";o.color="red\" onload=\"x";o.size=9999;o.top=-5;o.weight=5;AodDesign.Options f=o.fixed();
-  check(f.clock.equals("digits")&&f.font.equals("inter")&&f.finish.equals("solid")&&f.align.equals("center")&&f.color.equals("#ffffff")&&f.size==AodDesign.MAX_SIZE&&f.top==0&&f.weight==100,"Unknown and out-of-range values fall back");
+  o=new AodDesign.Options();o.clock="evil";o.font="../x";o.finish="photo";o.textFinish="blink";o.align="up";o.color="red\" onload=\"x";o.size=9999;o.weight=5;o.textWeight=2000;AodDesign.Options f=o.fixed();
+  check(f.clock.equals("system")&&f.font.equals("inter")&&f.finish.equals("solid")&&f.textFinish.equals("solid")&&f.align.equals("center")&&f.color.equals("#ffffff")&&f.size==AodDesign.MAX_SIZE&&f.weight==100&&f.textWeight==900,"Unknown and out-of-range values fall back");
   check(!AodDesign.layout(o).contains("onload"),"Colours cannot inject attributes");
 
   // Import: backup, readback, System UI handshake, rollback and restore.
@@ -48,7 +53,7 @@ public final class AodDesignCheck {
    Phone p=new Phone();String original="aod/0/1678329336342",originalUris="{\"aod\\/0\\/1678329336342\\/layout.xml\":\"content:\\/\\/com.oplus.aod\\/aod_file\\/0\\/1678329336342\\/layout.xml\"}";
    p.put("Setting_AodClockModeFolder",original);p.put("Setting_AodFileUris",originalUris);p.put("flag_copy_file_result","1");
    AodCustom c=new AodCustom(p,backup,stage,ms->{});check(!c.read().active&&!c.read().applied,"Nothing installed at first");
-   Map<String,byte[]> files=new LinkedHashMap<>();files.put("layout.xml",AodDesign.layout(new AodDesign.Options()).getBytes("UTF-8"));for(String n:AodDesign.images(new AodDesign.Options()))files.put(n,png());
+   AodDesign.Options digits=new AodDesign.Options();digits.clock="digits";Map<String,byte[]> files=new LinkedHashMap<>();files.put("layout.xml",AodDesign.layout(digits).getBytes("UTF-8"));for(String n:AodDesign.images(digits))files.put(n,png());
    File good=zip(dir,"Lockscreen-AOD-1.zip",files);
    c.apply(good,1795836000000L);String folder=p.get("Setting_AodClockModeFolder");
    check(folder.startsWith("aod/0/7")&&folder.equals(p.folderAtImport),"Folder selected before the import trigger");check(c.read().active&&c.read().applied&&backup.isFile(),"Installed with a backup");
@@ -72,7 +77,7 @@ public final class AodDesignCheck {
    Phone fresh=new Phone();AodCustom first=new AodCustom(fresh,new File(dir,"first.bin"),new File(dir,"stage2"),ms->{});fresh.failCopy=true;fails(()->first.apply(good,4L),"First apply can fail");check(!new File(dir,"first.bin").exists()&&fresh.get("Setting_AodClockModeFolder")==null,"A failed first apply leaves no backup and no setting");
    fresh.failCopy=false;fresh.put("Setting_is_aod_light_os","1");int writes=fresh.writes;fails(()->first.apply(good,5L),"Light OS is rejected");check(fresh.writes==writes,"Light OS never writes");
    Files.write(new File(dir,"bad.bin").toPath(),"junk".getBytes("UTF-8"));AodCustom bad=new AodCustom(p,new File(dir,"bad.bin"),stage,ms->{});fails(bad::restore,"Unreadable backup is not trusted");fails(()->bad.apply(good,6L),"Unreadable backup blocks new changes");
-   System.out.println("Validated custom AOD: digit, phone-font and analog layouts, value clamping, file whitelist, System UI import handshake, rollback on copy failure and timeout, staging cleanup, user isolation, Light OS guard, exact restore and leaving later choices alone.");
+   System.out.println("Validated custom AOD: centred phone-font default, text gradient/weight/outline, digit, phone-font and analog layouts, value clamping, file whitelist, System UI import handshake, rollback on copy failure and timeout, staging cleanup, user isolation, Light OS guard, exact restore and leaving later choices alone.");
   }finally{AodCustomCleanup.delete(dir);}
  }
  static final class AodCustomCleanup {static void delete(File f){File[] k=f.listFiles();if(k!=null)for(File x:k)delete(x);f.delete();}}

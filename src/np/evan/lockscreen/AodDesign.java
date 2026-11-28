@@ -17,36 +17,39 @@ public final class AodDesign {
  public static final List<String> FINISHES=Arrays.asList("solid","glow","outline","neon","gradient","outlineglow","duo","chrome","holo","splittone","glitch","retro","halftone");
  public static final List<String> ALIGNS=Arrays.asList("left","center","right");
  public static final List<String> DIALS=Arrays.asList("ticks","minimal","none");
+ /** Finishes the native text views can draw: one colour, a two-colour gradient, or an outline (textStroke). */
+ public static final List<String> TEXT_FINISHES=Arrays.asList("solid","gradient","outline");
  /** NumberClockView draws digit images at this fraction of their pixel size (measured: 174 px source, 136 px on screen). */
  public static final double DIGIT_SCALE=0.78;
  /** AOD layout units are dp; the AOD draws at the panel's physical density (480 dpi on the RMX3521). */
  public static final double PX_PER_DP=3;
- public static final int SCREEN_DP=800,MIN_SIZE=30,MAX_SIZE=160;
+ public static final int MIN_SIZE=30,MAX_SIZE=160;
  static final String PREFIX="sd";
 
  public static final class Options {
-  public String clock="digits",font="inter",finish="solid",align="center",dial="ticks",color="#ffffff",color2="#bba7ff",dateColor="#ffffff";
-  public int weight=600,size=80,top=30,glow=50,dateSize=16;
-  public boolean stacked=false,date=true,battery=true,notifications=true,music=true;
+  public String clock="system",font="inter",finish="gradient",align="center",dial="ticks",color="#ffffff",color2="#bba7ff",dateColor="#ffffff",dateColor2="#bba7ff",textFinish="solid";
+  public int weight=800,size=80,glow=50,dateSize=16,textWeight=500;
+  /** Colours follow the lock-screen wallpaper. The editor computes them; this only remembers the choice. */
+  public boolean stacked=false,date=true,battery=true,notifications=true,music=true,autoColor=true;
   /** Clamp every value to what the layout and renderer accept; unknown names fall back to defaults. */
   public Options fixed(){
-   Options o=new Options();o.clock=CLOCKS.contains(clock)?clock:"digits";o.font=font!=null&&font.matches("[a-z]{2,20}")?font:"inter";o.finish=FINISHES.contains(finish)?finish:"solid";o.align=ALIGNS.contains(align)?align:"center";o.dial=DIALS.contains(dial)?dial:"ticks";
-   o.color=hex(color,"#ffffff");o.color2=hex(color2,"#bba7ff");o.dateColor=hex(dateColor,"#ffffff");
-   o.weight=clamp(weight,100,900);o.size=clamp(size,MIN_SIZE,MAX_SIZE);o.top=clamp(top,0,75);o.glow=clamp(glow,0,100);o.dateSize=clamp(dateSize,10,32);
-   o.stacked=stacked;o.date=date;o.battery=battery;o.notifications=notifications;o.music=music;return o;
+   Options o=new Options();o.clock=CLOCKS.contains(clock)?clock:"system";o.font=font!=null&&font.matches("[a-z]{2,20}")?font:"inter";o.finish=FINISHES.contains(finish)?finish:"solid";o.textFinish=TEXT_FINISHES.contains(textFinish)?textFinish:"solid";o.align=ALIGNS.contains(align)?align:"center";o.dial=DIALS.contains(dial)?dial:"ticks";
+   o.color=hex(color,"#ffffff");o.color2=hex(color2,"#bba7ff");o.dateColor=hex(dateColor,"#ffffff");o.dateColor2=hex(dateColor2,"#bba7ff");
+   o.weight=clamp(weight,100,900);o.size=clamp(size,MIN_SIZE,MAX_SIZE);o.glow=clamp(glow,0,100);o.dateSize=clamp(dateSize,10,32);o.textWeight=clamp(textWeight,100,900);
+   o.stacked=stacked;o.date=date;o.battery=battery;o.notifications=notifications;o.music=music;o.autoColor=autoColor;return o;
   }
  }
  public static Options parse(org.json.JSONObject j){
   Options o=new Options();if(j==null)return o;
   o.clock=j.optString("clock",o.clock);o.font=j.optString("font",o.font);o.finish=j.optString("finish",o.finish);o.align=j.optString("align",o.align);o.dial=j.optString("dial",o.dial);
-  o.color=j.optString("color",o.color);o.color2=j.optString("color2",o.color2);o.dateColor=j.optString("dateColor",o.dateColor);
-  o.weight=j.optInt("weight",o.weight);o.size=j.optInt("size",o.size);o.top=j.optInt("top",o.top);o.glow=j.optInt("glow",o.glow);o.dateSize=j.optInt("dateSize",o.dateSize);
-  o.stacked=j.optBoolean("stacked",o.stacked);o.date=j.optBoolean("date",o.date);o.battery=j.optBoolean("battery",o.battery);o.notifications=j.optBoolean("notifications",o.notifications);o.music=j.optBoolean("music",o.music);
+  o.color=j.optString("color",o.color);o.color2=j.optString("color2",o.color2);o.dateColor=j.optString("dateColor",o.dateColor);o.dateColor2=j.optString("dateColor2",o.dateColor2);o.textFinish=j.optString("textFinish",o.textFinish);
+  o.weight=j.optInt("weight",o.weight);o.size=j.optInt("size",o.size);o.glow=j.optInt("glow",o.glow);o.dateSize=j.optInt("dateSize",o.dateSize);o.textWeight=j.optInt("textWeight",o.textWeight);
+  o.autoColor=j.optBoolean("autoColor",o.autoColor);o.stacked=j.optBoolean("stacked",o.stacked);o.date=j.optBoolean("date",o.date);o.battery=j.optBoolean("battery",o.battery);o.notifications=j.optBoolean("notifications",o.notifications);o.music=j.optBoolean("music",o.music);
   return o.fixed();
  }
  public static org.json.JSONObject json(Options in)throws org.json.JSONException{
-  Options o=in.fixed();return new org.json.JSONObject().put("clock",o.clock).put("font",o.font).put("finish",o.finish).put("align",o.align).put("dial",o.dial).put("color",o.color).put("color2",o.color2).put("dateColor",o.dateColor)
-   .put("weight",o.weight).put("size",o.size).put("top",o.top).put("glow",o.glow).put("dateSize",o.dateSize).put("stacked",o.stacked).put("date",o.date).put("battery",o.battery).put("notifications",o.notifications).put("music",o.music);
+  Options o=in.fixed();return new org.json.JSONObject().put("clock",o.clock).put("font",o.font).put("finish",o.finish).put("align",o.align).put("dial",o.dial).put("color",o.color).put("color2",o.color2).put("dateColor",o.dateColor).put("dateColor2",o.dateColor2).put("textFinish",o.textFinish)
+   .put("weight",o.weight).put("size",o.size).put("glow",o.glow).put("dateSize",o.dateSize).put("textWeight",o.textWeight).put("autoColor",o.autoColor).put("stacked",o.stacked).put("date",o.date).put("battery",o.battery).put("notifications",o.notifications).put("music",o.music);
  }
  static int clamp(int v,int lo,int hi){return Math.max(lo,Math.min(hi,v));}
  static String hex(String v,String fallback){return v!=null&&v.matches("#[0-9a-fA-F]{6}")?v.toUpperCase(Locale.US):fallback;}
@@ -57,18 +60,19 @@ public final class AodDesign {
  public static String layout(Options in){
   Options o=in.fixed();StringBuilder x=new StringBuilder("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n");
   String gravity=o.align.equals("center")?"center":o.align;
-  x.append("<GroupLayout gravity=\"top\" groupLayout=\"vertical\" height=\"match_parent\" width=\"match_parent\">\n");
-  x.append(" <GroupLayout gravity=\"").append(gravity).append("\" groupLayout=\"vertical\" height=\"wrap_content\" width=\"match_parent\" marginTop=\"").append(o.top*SCREEN_DP/100).append("\"")
+  // The AOD centres this content and moves it around the screen for burn-in protection; top margins are ignored.
+  x.append("<GroupLayout gravity=\"center\" groupLayout=\"vertical\" height=\"match_parent\" width=\"match_parent\">\n");
+  x.append(" <GroupLayout gravity=\"").append(gravity).append("\" groupLayout=\"vertical\" height=\"wrap_content\" width=\"match_parent\"")
    .append(o.align.equals("left")?" marginLeft=\"28\"":o.align.equals("right")?" marginRight=\"28\"":"").append(">\n");
   switch(o.clock){
    case "digits":x.append("  <NumberClockView alignment=\"").append(o.align).append("\" direction=\"").append(o.stacked?"vertical":"horizontal").append("\" width=\"wrap_content\" height=\"wrap_content\" numberImagePrefix=\"").append(PREFIX).append("\"/>\n");break;
    case "system":x.append("  <TimeView alignment=\"").append(o.align).append("\" direction=\"horizontal\" width=\"wrap_content\" height=\"wrap_content\" linearGradientStart=\"lt\" linearGradientEnd=\"rb\" linearGradientColors=\"").append(o.color).append('|').append(o.finish.equals("gradient")||o.finish.equals("splittone")||o.finish.equals("duo")?o.color2:o.color)
-    .append("\" textSize=\"").append(Math.round(o.size*.75f)).append("\" textWidget=\"").append(o.weight).append("\" defaultTextType=\"").append(o.stacked?"vertical":"horizontal").append("\" supportGradientColors=\"true\" typefacePath=\"normal\"/>\n");break;
+    .append("\" textSize=\"").append(Math.round(o.size*.75f)).append("\" textWidget=\"").append(o.weight).append("\" supportTextThickness=\"true\" textStroke=\"").append(o.finish.equals("outline")).append("\" defaultTextType=\"").append(o.stacked?"vertical":"horizontal").append("\" supportGradientColors=\"true\" typefacePath=\"normal\"/>\n");break;
    default:{int d=dialDp(o);x.append("  <GroupLayout gravity=\"center\" groupLayout=\"overlay\" height=\"").append(d).append("\" width=\"").append(d).append("\">\n");
     if(!o.dial.equals("none"))x.append("   <AodImageView width=\"").append(d).append("\" height=\"").append(d).append("\" imageName=\"dial.png\"/>\n");
     x.append("   <ImageClockView width=\"").append(d).append("\" height=\"").append(d).append("\" hourHandName=\"hand_hour\" minuteHandName=\"hand_minute\" centerName=\"hand_center\" imageOrder=\"hour|minute|center\"/>\n  </GroupLayout>\n");}
   }
-  String colors=o.dateColor+"|"+o.dateColor,text=" alignment=\""+o.align+"\" direction=\"horizontal\" width=\"wrap_content\" height=\"wrap_content\" textSize=\""+o.dateSize+"\" typefacePath=\"normal\" linearGradientStart=\"lt\" linearGradientEnd=\"rb\" supportGradientColors=\"true\" linearGradientColors=\""+colors+"\"";
+  String colors=o.dateColor+"|"+(o.textFinish.equals("gradient")?o.dateColor2:o.dateColor),text=" alignment=\""+o.align+"\" direction=\"horizontal\" width=\"wrap_content\" height=\"wrap_content\" textSize=\""+o.dateSize+"\" textWidget=\""+o.textWeight+"\" supportTextThickness=\"true\" textStroke=\""+o.textFinish.equals("outline")+"\" typefacePath=\"normal\" linearGradientStart=\"lt\" linearGradientEnd=\"rb\" supportGradientColors=\"true\" linearGradientColors=\""+colors+"\"";
   if(o.date)x.append("  <DateView").append(text).append(" marginTop=\"8\" supportVisiableDate=\"true\" visibility=\"visiable\"/>\n");
   if(o.music)x.append("  <AodMediaView").append(text).append(" marginTop=\"4\" maxWidth=\"240\" supportVisiableMedia=\"true\" visibility=\"visiable\"/>\n");
   if(o.battery)x.append("  <BatteryView").append(text).append(" marginTop=\"4\" showPercent=\"true\" supportVisiableBattery=\"true\"/>\n");

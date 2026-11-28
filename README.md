@@ -56,12 +56,14 @@ backs up everything before it changes it, and can put it all back with one tap.
 
 **Always-On Display**
 - Turn AOD on or off and choose **All day**, **Scheduled** (from/until) or **Power saving**.
-- **AOD designer**: your own AOD clock in any of Studio's 30 fonts and AOD-safe finishes
-  (glow, neon, outline, gradient, chrome, holo and more), the phone's own AOD font with
-  your colours, or an analog clock with your own hands and dial. Choose size, stacking,
-  alignment and height, plus date, song info, battery and notification icons. **Match my
-  lock-screen clock** copies font, colours, finish and position, so the AOD and lock
-  screen line up when the phone wakes. Restore puts the previous AOD style setting back.
+- **AOD designer**: your own AOD clock in the phone's AOD font (any weight, one colour,
+  gradient or outline), in any of Studio's 30 fonts with AOD-safe finishes (glow, neon,
+  outline, gradient, chrome, holo and more), or as an analog clock with your own hands and
+  dial. Clock and text colours match your lock-screen wallpaper automatically. The date,
+  song info, battery and notification lines get their own finish and weight. Choices are
+  shown as rendered tiles. **Match my lock-screen clock** copies size, weight, stacking and
+  alignment. The phone keeps the AOD centred and moves it to prevent burn-in. Restore
+  puts the previous AOD style setting back.
 - Song title and artist on the native AOD, built-in clock styles, and Realme's smart
   updates.
 
