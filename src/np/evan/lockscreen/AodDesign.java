@@ -58,6 +58,8 @@ public final class AodDesign {
   public boolean stacked=false,date=true,battery=true,notifications=true,music=true,autoColor=true,uv=false,cards=false,slices=false,messageTop=false,pictureTop=true;
   /** Depth subject drawn full screen where the lock screen draws it, with the clock over it (the stock portrait AOD's structure). */
   public boolean pictureFull=true;
+  /** Two-digit hour (05:42) in 12-hour time. Only the font clock (TimeView hourDigit="2") can do it; image digits always use h:mm. */
+  public boolean zeroHour=true;
   /** Picture size in dp, set by render() from the image's aspect ratio; not stored. */
   public int pictureW,pictureH;
   /** Full-screen mode: the clock group's top in dp, from the lock-screen clock position; set by render(), not stored. */
@@ -69,7 +71,7 @@ public final class AodDesign {
    o.typeface=aodFont(typeface,true);o.textTypeface=aodFont(textTypeface,false);o.dateFormat=dateFormat!=null&&dateFormat.trim().matches(DATE_PATTERN)?dateFormat.trim():"";o.message=clean(message);
    o.weight=clamp(weight,100,900);o.size=clamp(size,MIN_SIZE,MAX_SIZE);o.glow=clamp(glow,0,100);o.dateSize=clamp(dateSize,10,32);o.textWeight=clamp(textWeight,100,900);
    o.stretchX=clamp(stretchX,50,200);o.stretchY=clamp(stretchY,50,200);o.spacing=clamp(spacing,0,40);o.messageSize=clamp(messageSize,10,40);o.pictureSize=clamp(pictureSize,32,240);o.pictureLight=clamp(pictureLight,15,100);
-   o.stacked=stacked;o.date=date;o.battery=battery;o.notifications=notifications;o.music=music;o.autoColor=autoColor;o.uv=uv;o.cards=cards;o.slices=slices;o.messageTop=messageTop;o.pictureTop=pictureTop;o.pictureFull=pictureFull;
+   o.stacked=stacked;o.date=date;o.battery=battery;o.notifications=notifications;o.music=music;o.autoColor=autoColor;o.uv=uv;o.cards=cards;o.slices=slices;o.messageTop=messageTop;o.pictureTop=pictureTop;o.pictureFull=pictureFull;o.zeroHour=zeroHour;
    o.pictureW=clamp(pictureW,0,360);o.pictureH=clamp(pictureH,0,360);o.clockTop=clockTop<0?-1:clamp(clockTop,0,700);return o;
   }
  }
@@ -85,7 +87,7 @@ public final class AodDesign {
   o.typeface=j.optString("typeface",o.typeface);o.textTypeface=j.optString("textTypeface",o.textTypeface);o.dateFormat=j.optString("dateFormat",o.dateFormat);o.message=j.optString("message",o.message);o.picture=j.optString("picture",o.picture);
   o.weight=j.optInt("weight",o.weight);o.size=j.optInt("size",o.size);o.glow=j.optInt("glow",o.glow);o.dateSize=j.optInt("dateSize",o.dateSize);o.textWeight=j.optInt("textWeight",o.textWeight);
   o.stretchX=j.optInt("stretchX",o.stretchX);o.stretchY=j.optInt("stretchY",o.stretchY);o.spacing=j.optInt("spacing",o.spacing);o.messageSize=j.optInt("messageSize",o.messageSize);o.pictureSize=j.optInt("pictureSize",o.pictureSize);o.pictureLight=j.optInt("pictureLight",o.pictureLight);
-  o.autoColor=j.optBoolean("autoColor",o.autoColor);o.stacked=j.optBoolean("stacked",o.stacked);o.date=j.optBoolean("date",o.date);o.battery=j.optBoolean("battery",o.battery);o.notifications=j.optBoolean("notifications",o.notifications);o.music=j.optBoolean("music",o.music);
+  o.autoColor=j.optBoolean("autoColor",o.autoColor);o.stacked=j.optBoolean("stacked",o.stacked);o.zeroHour=j.optBoolean("zeroHour",o.zeroHour);o.date=j.optBoolean("date",o.date);o.battery=j.optBoolean("battery",o.battery);o.notifications=j.optBoolean("notifications",o.notifications);o.music=j.optBoolean("music",o.music);
   o.uv=j.optBoolean("uv",o.uv);o.cards=j.optBoolean("cards",o.cards);o.slices=j.optBoolean("slices",o.slices);o.messageTop=j.optBoolean("messageTop",o.messageTop);o.pictureTop=j.optBoolean("pictureTop",o.pictureTop);o.pictureFull=j.optBoolean("pictureFull",o.pictureFull);
   return o.fixed();
  }
@@ -93,7 +95,7 @@ public final class AodDesign {
   Options o=in.fixed();return new org.json.JSONObject().put("clock",o.clock).put("font",o.font).put("finish",o.finish).put("align",o.align).put("dial",o.dial).put("color",o.color).put("color2",o.color2).put("dateColor",o.dateColor).put("dateColor2",o.dateColor2).put("textFinish",o.textFinish)
    .put("typeface",o.typeface).put("textTypeface",o.textTypeface).put("dateFormat",o.dateFormat).put("message",o.message).put("picture",o.picture)
    .put("weight",o.weight).put("size",o.size).put("glow",o.glow).put("dateSize",o.dateSize).put("textWeight",o.textWeight).put("stretchX",o.stretchX).put("stretchY",o.stretchY).put("spacing",o.spacing).put("messageSize",o.messageSize).put("pictureSize",o.pictureSize).put("pictureLight",o.pictureLight)
-   .put("autoColor",o.autoColor).put("stacked",o.stacked).put("date",o.date).put("battery",o.battery).put("notifications",o.notifications).put("music",o.music).put("uv",o.uv).put("cards",o.cards).put("slices",o.slices).put("messageTop",o.messageTop).put("pictureTop",o.pictureTop).put("pictureFull",o.pictureFull);
+   .put("autoColor",o.autoColor).put("stacked",o.stacked).put("zeroHour",o.zeroHour).put("date",o.date).put("battery",o.battery).put("notifications",o.notifications).put("music",o.music).put("uv",o.uv).put("cards",o.cards).put("slices",o.slices).put("messageTop",o.messageTop).put("pictureTop",o.pictureTop).put("pictureFull",o.pictureFull);
  }
  /** The depth subject is shown full screen at its lock-screen position, once render() has placed the clock. */
  static boolean full(Options o){return o.picture.equals("subject")&&o.pictureFull&&o.clockTop>=0;}
@@ -129,7 +131,7 @@ public final class AodDesign {
   switch(o.clock){
    case "digits":x.append("  <NumberClockView alignment=\"").append(o.align).append("\" direction=\"").append(o.stacked?"vertical":"horizontal").append("\" width=\"wrap_content\" height=\"wrap_content\" numberImagePrefix=\"").append(PREFIX).append("\"").append(zoom).append("/>\n");break;
    case "system":x.append("  <TimeView alignment=\"").append(o.align).append("\" direction=\"horizontal\" width=\"wrap_content\" height=\"wrap_content\" linearGradientStart=\"lt\" linearGradientEnd=\"rb\" linearGradientColors=\"").append(o.color).append('|').append(o.finish.equals("gradient")?o.color2:o.color)
-    .append("\" textSize=\"").append(Math.round(o.size*.75f)).append("\" textWidget=\"").append(o.weight).append("\" supportTextThickness=\"true\" textStroke=\"").append(o.finish.equals("outline")).append("\" defaultTextType=\"").append(o.stacked?"vertical":"horizontal")
+    .append("\" textSize=\"").append(Math.round(o.size*.75f)).append("\" textWidget=\"").append(o.weight).append("\" supportTextThickness=\"true\" textStroke=\"").append(o.finish.equals("outline")).append("\" defaultTextType=\"").append(o.stacked?"vertical":"horizontal").append(o.zeroHour?"\" hourDigit=\"2":"")
     .append("\" supportGradientColors=\"true\"").append(o.typeface.isEmpty()?" typefacePath=\"normal\"":" typefaceAsset=\""+o.typeface+"\"").append(o.spacing>0?" letterSpacing=\""+fmt(o.spacing/100d)+"\" supportLetterSpace=\"true\"":"").append(zoom).append("/>\n");break;
    default:{int d=dialDp(o);x.append("  <GroupLayout gravity=\"center\" groupLayout=\"overlay\" height=\"").append(d).append("\" width=\"").append(d).append("\"").append(zoom).append(">\n");
     if(!o.dial.equals("none"))x.append("   <AodImageView width=\"").append(d).append("\" height=\"").append(d).append("\" imageName=\"dial.png\"/>\n");

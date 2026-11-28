@@ -118,6 +118,13 @@ attribute that the stock layouts in the same AOD app use:
   animation, and it needs the stock portrait's contour data ("no portrait data" otherwise). So
   no layout Studio writes can change the transition.
 
+- **Two-digit hour (0.12.1).** In 12-hour time `TimeView.calcTimeNumber` formats the hour
+  with `hh` when `mHourDigit` is 2 and `h` otherwise (24-hour time always uses `HH`).
+  `XmlAttributeImpl` maps the layout attribute `hourDigit` to `setHourDigit`, so the font clock
+  now writes `hourDigit="2"` by default (Clock → Hour → 05:42). `NumberClockView` (Studio-font
+  image digits) always formats with `abbrev_current_12time` (`h:mm`) and has no such
+  attribute, so it shows 5:42 in 12-hour time.
+
 **Match my lock-screen clock** copies:
 - weight, stacking (for any multi-line lock-screen layout) and alignment;
 - size: the AOD digit size is the lock-screen size × 1.3 / 3 dp;

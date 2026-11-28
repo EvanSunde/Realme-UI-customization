@@ -45,7 +45,8 @@ public final class AodDesignCheck {
   check(xml.contains("<PortraitLayout")&&xml.contains("supportSetLauncherWallpaper=\"false\" supportSetToLockWallpaper=\"false\"")&&xml.contains("imageName=\"canvas_aod.png\"")&&xml.contains("marginTop=\"120\"")&&xml.trim().endsWith("</PortraitLayout>"),"Subject full screen with the stock portrait structure, never touching wallpapers");
   check(xml.indexOf("<PortraitImageView")<xml.indexOf("<TimeView")&&!xml.contains("picture.png")&&AodDesign.images(o).contains("canvas_aod.png"),"Clock is drawn over the subject");
   o.pictureFull=false;o.pictureW=50;o.pictureH=80;xml=AodDesign.layout(o);check(!xml.contains("PortraitLayout")&&xml.contains("picture.png"),"Next to the clock keeps the centred layout");
-  o=new AodDesign.Options();o.clock="digits";xml=AodDesign.layout(o);
+  o=new AodDesign.Options();xml=AodDesign.layout(o);check(xml.contains("hourDigit=\"2\""),"Font clock shows a two-digit hour by default");o.zeroHour=false;check(!AodDesign.layout(o).contains("hourDigit"),"Single-digit hour when turned off");
+  o=new AodDesign.Options();o.clock="digits";xml=AodDesign.layout(o);check(!xml.contains("hourDigit"),"Image digits have no hour-digit switch");
   check(xml.startsWith("<?xml")&&xml.contains("<NumberClockView")&&xml.contains("numberImagePrefix=\"sd\"")&&xml.contains("direction=\"horizontal\""),"Studio-font digits use the image clock");
   check(xml.contains("<DateView")&&xml.contains("<AodMediaView")&&xml.contains("<BatteryView")&&xml.contains("<NotificationView"),"Information views are included by default");
   List<String> names=AodDesign.images(o);check(names.size()==11&&names.contains("sd_0.png")&&names.contains("sd_9.png")&&names.contains("sd_colon.png"),"Digits 0-9 and a colon");
