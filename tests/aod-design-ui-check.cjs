@@ -28,6 +28,7 @@ const ROOT=path.resolve(__dirname,'..'),ASSETS=path.join(ROOT,'assets');
   assert.equal(await page.evaluate(()=>aodd.zeroHour),true,'Two-digit hour by default');assert(/^\d\d$/.test(await page.evaluate(()=>aoddNow(aodd)[0])),'Preview pads the hour');
   await page.locator('[data-aodx-set="zeroHour"][data-val="false"]').click();assert.equal(await page.evaluate(()=>aodd.zeroHour),false);assert.equal(await page.evaluate(()=>aoddNow(aodd)[0]),String(new Date().getHours()%12||12),'Single-digit hour when chosen');
   await page.locator('[data-aodx-set="zeroHour"][data-val="true"]').click();assert.equal(await page.evaluate(()=>aodd.zeroHour),true);
+  assert(/^\d\d$/.test(await page.evaluate(()=>aoddNow({...aodd,clock:'digits'})[0])),'Studio digits also pad the hour');
   await page.locator('.aodd-tile[data-aodx-set="finish"][data-val="outline"]').click();assert.equal(await page.evaluate(()=>aodd.finish),'outline');
   await page.locator('[data-disclosure="aoddShape"] summary').click();await page.locator('input[type=range][data-aodx="stretchY"]').evaluate(e=>{e.value='150';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));});assert.equal(await page.evaluate(()=>aodd.stretchY),150);
   await page.locator('.aodd-tile[data-aodx-set="clock"][data-val="digits"]').click();assert(await page.locator('.aodd-pick.scroll .aodd-tile[data-aodx-set="font"]').count()>=30,'Studio fonts as tiles');

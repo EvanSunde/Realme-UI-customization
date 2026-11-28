@@ -48,6 +48,8 @@ public final class AodDesign {
  public static final double PX_PER_DP=3;
  public static final int MIN_SIZE=30,MAX_SIZE=160;
  static final String PREFIX="sd";
+ /** Tens-of-hours digits drawn over a black copy of the 0, so they hide the fixed 0 beneath them (0-2 covers 12 and 24-hour time). */
+ static final String TENS="zt";
 
  public static final class Options {
   public String clock="system",font="inter",finish="gradient",align="center",dial="ticks",color="#ffffff",color2="#bba7ff",dateColor="#ffffff",dateColor2="#bba7ff",textFinish="solid";
@@ -58,8 +60,13 @@ public final class AodDesign {
   public boolean stacked=false,date=true,battery=true,notifications=true,music=true,autoColor=true,uv=false,cards=false,slices=false,messageTop=false,pictureTop=true;
   /** Depth subject drawn full screen where the lock screen draws it, with the clock over it (the stock portrait AOD's structure). */
   public boolean pictureFull=true;
-  /** Two-digit hour (05:42) in 12-hour time. Only the font clock (TimeView hourDigit="2") can do it; image digits always use h:mm. */
+  /**
+   * Two-digit hour (05:42). The font clock uses TimeView hourDigit="2". Studio-font digits switch from NumberClockView
+   * (always h:mm in 12-hour time) to four TimeImageView digits, with the hour's tens digit over a fixed 0 (see layout()).
+   */
   public boolean zeroHour=true;
+  /** Studio digit and colon image sizes in px, set by render(); not stored. */
+  public int digitW,digitH,colonW;
   /** Picture size in dp, set by render() from the image's aspect ratio; not stored. */
   public int pictureW,pictureH;
   /** Full-screen mode: the clock group's top in dp, from the lock-screen clock position; set by render(), not stored. */
@@ -72,7 +79,7 @@ public final class AodDesign {
    o.weight=clamp(weight,100,900);o.size=clamp(size,MIN_SIZE,MAX_SIZE);o.glow=clamp(glow,0,100);o.dateSize=clamp(dateSize,10,32);o.textWeight=clamp(textWeight,100,900);
    o.stretchX=clamp(stretchX,50,200);o.stretchY=clamp(stretchY,50,200);o.spacing=clamp(spacing,0,40);o.messageSize=clamp(messageSize,10,40);o.pictureSize=clamp(pictureSize,32,240);o.pictureLight=clamp(pictureLight,15,100);
    o.stacked=stacked;o.date=date;o.battery=battery;o.notifications=notifications;o.music=music;o.autoColor=autoColor;o.uv=uv;o.cards=cards;o.slices=slices;o.messageTop=messageTop;o.pictureTop=pictureTop;o.pictureFull=pictureFull;o.zeroHour=zeroHour;
-   o.pictureW=clamp(pictureW,0,360);o.pictureH=clamp(pictureH,0,360);o.clockTop=clockTop<0?-1:clamp(clockTop,0,700);return o;
+   o.pictureW=clamp(pictureW,0,360);o.pictureH=clamp(pictureH,0,360);o.clockTop=clockTop<0?-1:clamp(clockTop,0,700);o.digitW=clamp(digitW,0,2000);o.digitH=clamp(digitH,0,2000);o.colonW=clamp(colonW,0,2000);return o;
   }
  }
  /** A bundled AOD font file name, or "" when unknown; text lines may not use digits-only fonts. */
@@ -129,7 +136,7 @@ public final class AodDesign {
   if(o.pictureTop)picture(x,o,"0","12");
   if(o.messageTop)message(x,o,common,"0","10");
   switch(o.clock){
-   case "digits":x.append("  <NumberClockView alignment=\"").append(o.align).append("\" direction=\"").append(o.stacked?"vertical":"horizontal").append("\" width=\"wrap_content\" height=\"wrap_content\" numberImagePrefix=\"").append(PREFIX).append("\"").append(zoom).append("/>\n");break;
+   case "digits":if(o.zeroHour&&o.digitW>0&&o.digitH>0){digits(x,o,gravity);break;}x.append("  <NumberClockView alignment=\"").append(o.align).append("\" direction=\"").append(o.stacked?"vertical":"horizontal").append("\" width=\"wrap_content\" height=\"wrap_content\" numberImagePrefix=\"").append(PREFIX).append("\"").append(zoom).append("/>\n");break;
    case "system":x.append("  <TimeView alignment=\"").append(o.align).append("\" direction=\"horizontal\" width=\"wrap_content\" height=\"wrap_content\" linearGradientStart=\"lt\" linearGradientEnd=\"rb\" linearGradientColors=\"").append(o.color).append('|').append(o.finish.equals("gradient")?o.color2:o.color)
     .append("\" textSize=\"").append(Math.round(o.size*.75f)).append("\" textWidget=\"").append(o.weight).append("\" supportTextThickness=\"true\" textStroke=\"").append(o.finish.equals("outline")).append("\" defaultTextType=\"").append(o.stacked?"vertical":"horizontal").append(o.zeroHour?"\" hourDigit=\"2":"")
     .append("\" supportGradientColors=\"true\"").append(o.typeface.isEmpty()?" typefacePath=\"normal\"":" typefaceAsset=\""+o.typeface+"\"").append(o.spacing>0?" letterSpacing=\""+fmt(o.spacing/100d)+"\" supportLetterSpace=\"true\"":"").append(zoom).append("/>\n");break;
@@ -157,10 +164,26 @@ public final class AodDesign {
   x.append("  <AodImageView width=\"").append(o.pictureW).append("\" height=\"").append(o.pictureH).append("\" imageName=\"picture.png\" marginTop=\"").append(top).append("\" marginBottom=\"").append(bottom).append("\"/>\n");
  }
 
+ /**
+  * Studio digits with a two-digit hour, checked on the RMX3521: TimeImageView loads prefix + digit + ".png" and follows the
+  * phone's 12/24-hour setting, but in 12-hour time it hides the hour's tens digit when it is 0. So that slot is an overlay of a
+  * fixed 0 under the tens digit; the tens images carry a black 0-shaped backing that covers the fixed 0 at 10-12 o'clock.
+  * Sizes match NumberClockView: an image shows at DIGIT_SCALE of its pixel size, in dp.
+  */
+ private static void digits(StringBuilder x,Options o,String gravity){
+  long w=Math.round(o.digitW*DIGIT_SCALE/PX_PER_DP*o.stretchX/100d),h=Math.round(o.digitH*DIGIT_SCALE/PX_PER_DP*o.stretchY/100d),cw=Math.round(o.colonW*DIGIT_SCALE/PX_PER_DP*o.stretchX/100d);
+  String size=" width=\""+w+"\" height=\""+h+"\"",row="   <GroupLayout height=\"wrap_content\" width=\"wrap_content\" groupLayout=\"horizontal\" gravity=\""+gravity+"\">\n";
+  String hours="    <GroupLayout height=\"wrap_content\" width=\"wrap_content\" groupLayout=\"overlay\">\n     <AodImageView"+size+" imageName=\""+PREFIX+"_0.png\"/>\n     <TimeImageView"+size+" numberDigits=\"hourTens\" numberImagePrefix=\""+TENS+"_\"/>\n    </GroupLayout>\n    <TimeImageView"+size+" numberDigits=\"hourOnes\" numberImagePrefix=\""+PREFIX+"_\"/>\n";
+  String minutes="    <TimeImageView"+size+" numberDigits=\"minuteTens\" numberImagePrefix=\""+PREFIX+"_\"/>\n    <TimeImageView"+size+" numberDigits=\"minuteOnes\" numberImagePrefix=\""+PREFIX+"_\"/>\n";
+  x.append("  <GroupLayout height=\"wrap_content\" width=\"wrap_content\" groupLayout=\"vertical\" gravity=\"").append(gravity).append("\">\n");
+  if(o.stacked)x.append(row).append(hours).append("   </GroupLayout>\n").append(row).append(minutes).append("   </GroupLayout>\n");
+  else x.append(row).append(hours).append("    <AodImageView width=\"").append(cw).append("\" height=\"").append(h).append("\" imageName=\"").append(PREFIX).append("_colon.png\"/>\n").append(minutes).append("   </GroupLayout>\n");
+  x.append("  </GroupLayout>\n");
+ }
  /** Names of the image files a layout needs, in a stable order. */
  public static List<String> images(Options in){
   Options o=in.fixed();List<String> names=new ArrayList<>();
-  if(o.clock.equals("digits")){for(int d=0;d<10;d++)names.add(PREFIX+"_"+d+".png");names.add(PREFIX+"_colon.png");}
+  if(o.clock.equals("digits")){for(int d=0;d<10;d++)names.add(PREFIX+"_"+d+".png");names.add(PREFIX+"_colon.png");if(o.zeroHour)for(int d=0;d<3;d++)names.add(TENS+"_"+d+".png");}
   if(o.clock.equals("analog")){names.add("hand_hour.png");names.add("hand_minute.png");names.add("hand_center.png");if(!o.dial.equals("none"))names.add("dial.png");}
   if(full(o))names.add("canvas_aod.png");else if(!o.picture.equals("none")&&o.pictureW>0)names.add("picture.png");
   return names;
@@ -192,6 +215,9 @@ public final class AodDesign {
    int pad=(int)Math.ceil(text*(halo?.12:.04)),w=(int)Math.ceil(widest)+2*pad,cw=(int)Math.ceil(StudioTheme.measure(spec,":",text))+2*pad;
    for(int d=0;d<10;d++)images.put(PREFIX+"_"+d+".png",png(StudioTheme.glyph(spec,""+d,ink,ink2,text,w,h)));
    images.put(PREFIX+"_colon.png",png(StudioTheme.glyph(spec,":",ink,ink2,text,cw,h)));
+   if(o.zeroHour){Bitmap zero=StudioTheme.glyph(spec,"0",ink,ink2,text,w,h),mask=blackShape(zero,Math.max(2,h/120));zero.recycle();
+    for(int d=0;d<3;d++){Bitmap g=StudioTheme.glyph(spec,""+d,ink,ink2,text,w,h),out=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(out);c.drawBitmap(mask,0,0,null);c.drawBitmap(g,0,0,null);g.recycle();images.put(TENS+"_"+d+".png",png(out));}
+    mask.recycle();o.digitW=w;o.digitH=h;o.colonW=cw;}
   }
   if(o.clock.equals("analog")){
    int px=(int)Math.round(dialDp(o)*PX_PER_DP);boolean halo=o.finish.contains("glow")||o.finish.equals("neon");float blur=halo?px*(.01f+.03f*o.glow/100f):0;
@@ -201,6 +227,14 @@ public final class AodDesign {
    if(!o.dial.equals("none"))images.put("dial.png",png(dial(px,o.dial,ink,blur)));
   }
   Map<String,byte[]> files=new LinkedHashMap<>();files.put("layout.xml",layout(o).getBytes("UTF-8"));files.putAll(images);return files;
+ }
+ /** An opaque black copy of a glyph's shape, grown by r px so its glow is covered too. */
+ static Bitmap blackShape(Bitmap glyph,int r){
+  int w=glyph.getWidth(),h=glyph.getHeight();int[] a=new int[w*h],out=new int[w*h];glyph.getPixels(a,0,w,0,0,w,h);boolean[] on=new boolean[w*h];for(int i=0;i<a.length;i++)on[i]=(a[i]>>>24)>8;
+  // Separable square dilation: rows, then columns.
+  boolean[] row=new boolean[w*h];for(int y=0;y<h;y++)for(int x=0;x<w;x++){boolean v=false;for(int k=Math.max(0,x-r);k<=Math.min(w-1,x+r)&&!v;k++)v=on[y*w+k];row[y*w+x]=v;}
+  for(int y=0;y<h;y++)for(int x=0;x<w;x++){boolean v=false;for(int k=Math.max(0,y-r);k<=Math.min(h-1,y+r)&&!v;k++)v=row[k*w+x];out[y*w+x]=v?0xff000000:0;}
+  Bitmap b=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);b.setPixels(out,0,w,0,0,w,h);return b;
  }
  /** The depth subject on a full-screen canvas, placed and scaled exactly as StudioTheme places it on the lock screen (without parallax). */
  static Bitmap portrait(File file,Lock lock,int light)throws IOException{

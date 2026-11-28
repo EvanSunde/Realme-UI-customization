@@ -124,6 +124,18 @@ attribute that the stock layouts in the same AOD app use:
   now writes `hourDigit="2"` by default (Clock → Hour → 05:42). `NumberClockView` (Studio-font
   image digits) always formats with `abbrev_current_12time` (`h:mm`) and has no such
   attribute, so it shows 5:42 in 12-hour time.
+- **Studio digits with a two-digit hour (0.12.2).** Checked on the RMX3521 with four probe
+  layouts. `TimeImageView` (`numberDigits` = `hourTens`, `hourOnes`, `minuteTens` or `minuteOnes`)
+  draws `numberImagePrefix` + digit + `.png` from the imported folder and updates every minute.
+  Files without `.png` are not found. In 12-hour time it hides `hourTens` when it is 0. Attribute
+  values that aren't plain numbers are parsed as VariUI expressions, but `visibility` isn't one of
+  those attributes (even `"0"` hides the view), so the 0 can't be switched by expression. Instead
+  the tens slot is a `groupLayout="overlay"` group: a fixed `sd_0.png` under the `hourTens`
+  digit, whose `zt_0…2.png` images carry an opaque black copy of the 0's shape (grown by
+  `h/120` px). From 1 to 9 o'clock the tens view is hidden and the fixed 0 shows; at 10–12 the
+  "1" and its backing cover it. The probe showed 05:52, and a covering digit hid the 0
+  completely. Over a full-screen depth subject the backing is a dark 0-shaped patch behind
+  the 1, but only at 10–12 o'clock.
 
 **Match my lock-screen clock** copies:
 - weight, stacking (for any multi-line lock-screen layout) and alignment;
