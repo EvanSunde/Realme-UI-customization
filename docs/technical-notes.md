@@ -296,6 +296,36 @@ decompiled engine):
   them into the style, so writing the settings alone would not refresh the display.
 
 
+## Live shade colours and wallpaper auto-match (0.12.0)
+
+Checked on the RMX3521 on 28 November 2026:
+
+- **No restart needed for colours.** Once Theme Store has imported the SystemUI module (about
+  5 s), the panel, shade cards and lock-screen cards change on screen while System UI keeps
+  running (same process ID before and after). The restart was there for the lock screen: the
+  import switches System UI to the stock clock.
+- **Clock refresh without a restart.** Writing the stock keyguard selection
+  (`com.android.systemui` / `.keyguard.KeyguardService`), waiting 1.5 s, then writing the saved
+  selection back makes System UI load the clock engine again, live. `ShadeLab.refreshClock`
+  does this after every verified import. It skips the refresh when the stock lock screen is
+  selected. System UI is now restarted only when the blur style property changes, because
+  `ScrimUtil` reads it once at start-up.
+- **Lock-screen cards use only the base colour.** `notification_material_background_color_compass`
+  is the card fill everywhere and the only card colour on the lock screen.
+  `notification_material_background_color` tints shade cards over it. The base colour was fixed
+  at `#FAFAFA`; it is now `baseColor` ("Lock screen and stacked cards").
+- **Instant changes are blocked.** A fabricated overlay would change colours instantly, but
+  `OverlayManagerService` rejects it from the shell ("Non-root shell cannot fabricate overlays"),
+  and SystemUI declares no `<overlayable>` resources, so only preinstalled or platform-signed
+  overlays could target it.
+- **Wallpaper colours from the helper.** `IWallpaperManager.getWallpaperColors(which, user,
+  display)` works from the shell (lock first, then home). `ShadeAuto` checks every 15 s while
+  no request is running and no clock confirmation is pending. It applies only after the same
+  new colours are seen twice, and it never retries a failed colour set until the colours change.
+  A manual apply or Restore turns it off. The look formula is `ShadeOptions.wallpaperLook`,
+  mirrored by `wallLook` in the editor. At intensity 60 it reproduces the owner's hand-made
+  look (panel = colour 1 at 60 %, card tint = colour 2 at 50 %, fill 45 %, blur card 40 %).
+
 ## See-through shade (0.11.3)
 
 Checked on the RMX3521 on 28 November 2026 with panel, card and card-over-blur colours at alpha 0

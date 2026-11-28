@@ -23,14 +23,28 @@ public final class ShellService extends Binder {
  // System UI copies custom AOD files from here; it holds MANAGE_EXTERNAL_STORAGE, so a shell-written folder on shared storage is readable to it.
  private final AodCustom custom=new AodCustom(settings,new File("/data/local/tmp/evan-lockscreen-aod/custom.bin"),new File("/storage/emulated/0/Download/LockscreenStudio/.aod"),Thread::sleep,this::aodAsset);
  private final ApplyRecovery recovery=new ApplyRecovery();private String lastThemePath=null,awaitingPath=null;
- public ShellService(){attachInterface(null,DESCRIPTOR);aod.recover();}
+ private final ShadeAuto auto=new ShadeAuto(shade,new File("/data/local/tmp/evan-lockscreen-shade/auto.json"),this::wallpaperColors);
+ private volatile int active=0;private volatile long lastCall=0;
+ public ShellService(){attachInterface(null,DESCRIPTOR);aod.recover();watchWallpaper();}
+ /** Auto-match runs here because this helper keeps running after the app closes. It waits while the app is talking to the helper. */
+ private void watchWallpaper(){Thread t=new Thread(()->{while(true){try{Thread.sleep(15000);if(active==0&&System.currentTimeMillis()-lastCall>20000&&!recovery.pending()&&auto.enabled())auto.tick();}catch(Throwable ignored){}}},"shade-auto");t.setDaemon(true);t.start();}
+ /** The lock-screen wallpaper's colours (home screen if there is none), straight from the wallpaper service. */
+ private int[] wallpaperColors()throws Exception{
+  android.os.IBinder b=(android.os.IBinder)Class.forName("android.os.ServiceManager").getMethod("getService",String.class).invoke(null,"wallpaper");
+  Object wm=Class.forName("android.app.IWallpaperManager$Stub").getMethod("asInterface",android.os.IBinder.class).invoke(null,b);
+  java.lang.reflect.Method m=wm.getClass().getMethod("getWallpaperColors",int.class,int.class,int.class);
+  android.app.WallpaperColors c=(android.app.WallpaperColors)m.invoke(wm,2,0,0);if(c==null)c=(android.app.WallpaperColors)m.invoke(wm,1,0,0);if(c==null)return null;
+  List<Integer> out=new ArrayList<>();for(android.graphics.Color x:new android.graphics.Color[]{c.getPrimaryColor(),c.getSecondaryColor(),c.getTertiaryColor()})if(x!=null)out.add(x.toArgb());
+  int[] a=new int[out.size()];for(int i=0;i<a.length;i++)a[i]=out.get(i);return a;
+ }
  @Override protected boolean onTransact(int code,Parcel data,Parcel reply,int flags)throws RemoteException{
   if(code==INTERFACE_TRANSACTION){reply.writeString(DESCRIPTOR);return true;}
   if(code==16777115){System.exit(0);return true;}
-  if(code<1||code>24)return super.onTransact(code,data,reply,flags);
-  data.enforceInterface(DESCRIPTOR);String result;
+  if(code<1||code>25)return super.onTransact(code,data,reply,flags);
+  data.enforceInterface(DESCRIPTOR);String result;active++;
   try{
-   if(code>=22){result=customAction(code,data);}
+   if(code==25){result=shadeAction(code,data);}
+   else if(code>=22){result=customAction(code,data);}
    else if(code>=19){result=displayAction(code,data);}
    else if(code>=15){result=shadeAction(code,data);}
    else if(code>=9){result=aodAction(code,data);}
@@ -43,15 +57,16 @@ public final class ShellService extends Binder {
    else if(code==4){result=diagnostics();}
    else{selection.activate();result="Theme engine selected immediately. Turn the screen off and back on to check your clock.";}
   }catch(Exception e){result="ERROR: "+e.getMessage();}
+  finally{active--;lastCall=System.currentTimeMillis();}
   reply.writeNoException();reply.writeString(result);return true;
  }
  private String shadeAction(int code,Parcel data)throws Exception{
   boolean error=false;String note=shade.note(),report="";
-  try{if(code!=15&&recovery.pending())throw new IOException("Keep or revert the clock theme before changing the shade");if(code==16)note=shade.apply(ShadeJson.parse(new org.json.JSONObject(data.readString())));else if(code==17)note=shade.restore();else if(code==18){org.json.JSONObject j=new org.json.JSONObject(data.readString());note=j.has("windowBlur")?shade.windowBlur(j.getBoolean("windowBlur")):shade.blurOnly(j.getInt("blurMode"));}}
+  try{if(code!=15&&recovery.pending())throw new IOException("Keep or revert the clock theme before changing the shade");if(code==16||code==17)auto.off();if(code==25)note=auto.set(new org.json.JSONObject(data.readString()));else if(code==16)note=shade.apply(ShadeJson.parse(new org.json.JSONObject(data.readString())));else if(code==17)note=shade.restore();else if(code==18){org.json.JSONObject j=new org.json.JSONObject(data.readString());note=j.has("windowBlur")?shade.windowBlur(j.getBoolean("windowBlur")):shade.blurOnly(j.getInt("blurMode"));}}
   catch(Exception e){error=true;note=e.getMessage();}
   ShadeLab.Readback r=null;try{r=shade.readback();report=r.text;}catch(Exception e){report="Readback unavailable: "+e.getMessage();if(!error){error=true;note=report;}}
   org.json.JSONObject colors=new org.json.JSONObject();String blur="";boolean night=false,windowBlur=true;if(r!=null){for(Map.Entry<String,String> c:r.colors.entrySet())colors.put(c.getKey(),c.getValue());blur=r.blur;night=r.night;windowBlur=r.windowBlur;}
-  return "SHADE:"+new org.json.JSONObject().put("error",error).put("note",note).put("report",report).put("backup",shade.canRestore()).put("blur",blur).put("windowBlur",windowBlur).put("night",night).put("colors",colors).toString();
+  return "SHADE:"+new org.json.JSONObject().put("error",error).put("note",note).put("report",report).put("backup",shade.canRestore()).put("blur",blur).put("windowBlur",windowBlur).put("auto",auto.state()).put("night",night).put("colors",colors).toString();
  }
  /** Whether the installed AOD app contains an entry, read straight from its APK. */
  private boolean aodAsset(String entry)throws Exception{

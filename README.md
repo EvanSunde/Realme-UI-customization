@@ -48,7 +48,10 @@ backs up everything before it changes it, and can put it all back with one tap.
   something looks wrong.
 
 **Notification shade**
-- Panel colour, card colour, opacity and colour strength, with a light/dark preview.
+- **Looks from your wallpaper**: tap one of the wallpaper's three colours and set the
+  intensity. **Match wallpaper automatically** keeps the shade following the wallpaper.
+- Panel colour, lock-screen card colour, shade card tint and opacity, with a preview of the
+  shade and lock-screen cards. Colours apply in about 7 seconds without restarting System UI.
 - Quick settings text colour (clock, date and tile labels), plus off/on colours for the
   large tiles. Notification text keeps the phone's colours.
 - 10 built-in looks (Frosted white, Clear glass, Ocean, Mint, Lavender, Rose, Sunset
@@ -135,8 +138,9 @@ After a phone restart, start Shizuku again; Shizuku can't start itself without r
   so no AOD style can make that transition seamless.
 - AOD album artwork and playback buttons aren't available. See
   [docs/AOD-research.md](docs/AOD-research.md).
-- Applying shade colours or a lock screen restarts SystemUI, so the screen flickers
-  briefly.
+- Applying a lock screen or a blur style restarts SystemUI, so the screen flickers
+  briefly. Shade colours apply live.
+- Auto-match only runs while Shizuku is running; after a reboot, start Shizuku again.
 - The new layouts, finishes, pieces and depth extras are drawn into the theme on the
   phone, and the editor preview is a close approximation. The theme syntax they use was
   checked against Realme's lock-screen engine, but how they look (photo fill, shadow and

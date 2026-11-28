@@ -41,7 +41,7 @@ public final class ShadeLab {
   Map<String,byte[]> current=NativeThemeFiles.capture(root);String[] selected=engine();String originalBlur=blur();if(!property(originalBlur))throw new IOException("Unrecognized current blur property");
   if(!hasBackup())NativeThemeFiles.atomic(backup(),backupBytes(current.get(NativeThemeFiles.SYSTEMUI),originalBlur));else before();
   byte[] module=NativeThemeFiles.module(current.get(NativeThemeFiles.SYSTEMUI),o.colors());Map<String,byte[]> target=new TreeMap<>(current);if(module==null)target.remove(NativeThemeFiles.SYSTEMUI);else target.put(NativeThemeFiles.SYSTEMUI,module);
-  return install(target,selected,o.changeBlur?Integer.toString(o.blurMode):originalBlur,dark?"Applied. Dark mode is on, so the colours appear when you switch to light mode. "+DARK:"Applied shade choices. Pull down the panel to check the phone.");
+  return install(target,selected,o.changeBlur?Integer.toString(o.blurMode):originalBlur,dark?"Applied. Dark mode is on, so the colours appear when you switch to light mode. "+DARK:"Applied shade choices, without restarting System UI. Pull down the panel to check.");
  }
  /** Blur is a SystemUI property, not a theme resource: it changes without a theme import and also works in dark mode. */
  public synchronized String blurOnly(int mode)throws Exception{
@@ -71,7 +71,20 @@ public final class ShadeLab {
   }catch(Exception e){failure=e;}
   finally{if(requested)try{engine(selected);}catch(Exception e){if(failure==null)failure=e;else failure.addSuppressed(e);}}
   if(failure!=null){note=failure.getMessage();throw failure;}
-  theme.delete();blur(prop);cmd("/system/bin/am","crash","--user","0","com.android.systemui");note=success;return success;
+  // Colours update live once Theme Store has imported them. Only a new blur style needs System UI to
+  // restart, because it reads that property once at start-up.
+  theme.delete();boolean restart=!blur().equals(prop);blur(prop);
+  if(restart)cmd("/system/bin/am","crash","--user","0","com.android.systemui");else refreshClock(selected);
+  note=success;return success;
+ }
+ /**
+  * The import switches the lock screen to the stock clock while System UI keeps running. Selecting the
+  * stock keyguard and then the saved selection again makes System UI load the clock engine again,
+  * live. Checked on the RMX3521: the Studio clock came back without a restart.
+  */
+ private void refreshClock(String[] selected)throws Exception{
+  if(selected[0].equals("null")||selected[0].equals(EngineSelection.DEFAULT))return;
+  engine(new String[]{EngineSelection.DEFAULT,EngineSelection.DEFAULT_CLASS});phone.pause(1500);engine(selected);
  }
  /** Oplus rejects every theme package except icons, lockscreen and launcher while night mode is active (OplusBaseFile.rejectTheme). */
  public static final String DARK="Realme's theme engine ignores notification shade theme colours while dark mode is on; blur is not a theme resource.";
