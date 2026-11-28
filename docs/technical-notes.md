@@ -69,6 +69,35 @@ stock styles. 0.10.1 removed the height setting for this reason.
   the next different hue. Grey wallpapers give neutral greys. Editing a colour turns matching
   off. The installed AOD keeps its colours until Apply runs again.
 
+**0.11.0: fonts, info lines, own text and picture.** Everything below uses an element or
+attribute that the stock layouts in the same AOD app use:
+- **Fonts.** `typefaceAsset` names a font inside the AOD app; the 12 fonts are in
+  `AodDesign.AOD_FONTS`. Five of them contain only digits, so the text lines can't use those.
+  Before importing, the helper opens the installed AOD APK and checks that every
+  `typefaceAsset` exists. Fonts from Studio's own folder are deliberately not offered: if the
+  renderer throws on a font it can't find, System UI could crash-loop while dozing. Testing
+  that needs a supervised probe.
+- **Stretch** is `zoomX`/`zoomY` on the clock (50–200 %). **Spacing** is `letterSpacing` (em)
+  with `supportLetterSpace`, on the phone-font clock only.
+- **Date format** is `DateView dateFormat`. Patterns are limited to letters, spaces and
+  `, . / : ' · -`, and are XML-escaped.
+- **Info lines:**
+  - `AodUvTextView supportVisibleUV`: the UV index, from realme Weather.
+  - `OpSliceViewGroup`: System UI's keyguard slice. In AOSP that holds the next alarm, DND
+    and media; what realme puts there isn't confirmed.
+  - `AodSceneView layoutTag="info"`: the Seedling smart cards.
+  - The editor marks all three "Check on AOD".
+- **Own text** is `AodTextView text=…`: at most 80 characters, control characters removed,
+  XML-escaped.
+- **Picture** is `AodImageView imageName="picture.png"`. The source is either a picked
+  image (kept as `aodimage-*.png`, at most 720 px) or the depth subject. It is trimmed to
+  its opaque bounds, scaled so its longer side is the chosen dp size, and darkened with a
+  colour matrix (15–100 %).
+- **Editor.** Native AOD and the designer are now one page under Tools → AOD. The music
+  mode and the compatibility report sit under More. Opening the page reads three states in a
+  chain: music mode, then display, then custom clock. The helper only runs one request at a
+  time.
+
 **Match my lock-screen clock** copies:
 - weight, stacking (for any multi-line lock-screen layout) and alignment;
 - size: the AOD digit size is the lock-screen size × 1.3 / 3 dp;

@@ -21,7 +21,7 @@ public final class ShellService extends Binder {
  private final AodLab aod=new AodLab(settings,new File("/data/local/tmp/evan-lockscreen-aod/backup.bin"));
  private final AodDisplay display=new AodDisplay(settings,new File("/data/local/tmp/evan-lockscreen-aod/display.bin"));
  // System UI copies custom AOD files from here; it holds MANAGE_EXTERNAL_STORAGE, so a shell-written folder on shared storage is readable to it.
- private final AodCustom custom=new AodCustom(settings,new File("/data/local/tmp/evan-lockscreen-aod/custom.bin"),new File("/storage/emulated/0/Download/LockscreenStudio/.aod"),Thread::sleep);
+ private final AodCustom custom=new AodCustom(settings,new File("/data/local/tmp/evan-lockscreen-aod/custom.bin"),new File("/storage/emulated/0/Download/LockscreenStudio/.aod"),Thread::sleep,this::aodAsset);
  private final ApplyRecovery recovery=new ApplyRecovery();private String lastThemePath=null,awaitingPath=null;
  public ShellService(){attachInterface(null,DESCRIPTOR);aod.recover();}
  @Override protected boolean onTransact(int code,Parcel data,Parcel reply,int flags)throws RemoteException{
@@ -52,6 +52,12 @@ public final class ShellService extends Binder {
   ShadeLab.Readback r=null;try{r=shade.readback();report=r.text;}catch(Exception e){report="Readback unavailable: "+e.getMessage();if(!error){error=true;note=report;}}
   org.json.JSONObject colors=new org.json.JSONObject();String blur="";boolean night=false;if(r!=null){for(Map.Entry<String,String> c:r.colors.entrySet())colors.put(c.getKey(),c.getValue());blur=r.blur;night=r.night;}
   return "SHADE:"+new org.json.JSONObject().put("error",error).put("note",note).put("report",report).put("backup",shade.hasBackup()).put("blur",blur).put("night",night).put("colors",colors).toString();
+ }
+ /** Whether the installed AOD app contains an entry, read straight from its APK. */
+ private boolean aodAsset(String entry)throws Exception{
+  String paths=command("/system/bin/pm","path","--user",command("/system/bin/am","get-current-user"),"com.oplus.aod");
+  for(String line:paths.split("\n"))if(line.startsWith("package:"))try(ZipFile apk=new ZipFile(line.substring(8).trim())){if(apk.getEntry(entry)!=null)return true;}
+  return false;
  }
  private Set<String> aodTemplates;
  private synchronized Set<String> nativeAodTemplates()throws Exception{

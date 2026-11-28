@@ -31,6 +31,15 @@ public final class AodDesignCheck {
   o.textFinish="gradient";o.dateColor="#112233";o.dateColor2="#445566";o.textWeight=700;xml=AodDesign.layout(o);
   check(xml.contains("<DateView")&&xml.contains("linearGradientColors=\"#112233|#445566\"")&&xml.contains("textWidget=\"700\""),"Text gradient and weight");
   o.textFinish="outline";o.finish="outline";xml=AodDesign.layout(o);check(xml.contains("textStroke=\"true\"")&&!xml.contains("textStroke=\"false\""),"Outline clock and text");
+  o=new AodDesign.Options();o.typeface="robotobold.ttf";o.textTypeface="nhg_text_45lt.ttf";o.stretchX=80;o.stretchY=150;o.spacing=10;o.dateFormat="EEEE, d MMMM";o.uv=true;o.slices=true;o.cards=true;o.message="Call <Evan> & \"go\"";o.messageTop=true;xml=AodDesign.layout(o);
+  check(xml.contains("typefaceAsset=\"robotobold.ttf\"")&&xml.contains("typefaceAsset=\"nhg_text_45lt.ttf\"")&&AodDesign.fonts(xml).size()==2,"AOD-app fonts for clock and text");
+  check(xml.contains("zoomX=\"0.80\" zoomY=\"1.50\"")&&xml.contains("letterSpacing=\"0.10\""),"Stretch and letter spacing");
+  check(xml.contains("dateFormat=\"EEEE, d MMMM\"")&&xml.contains("<AodUvTextView")&&xml.contains("<OpSliceViewGroup")&&xml.contains("<AodSceneView"),"Date format and live lines");
+  check(xml.contains("text=\"Call &lt;Evan&gt; &amp; &quot;go&quot;\"")&&xml.indexOf("<AodTextView")<xml.indexOf("<TimeView"),"Own text is escaped and can sit above the clock");
+  o.textTypeface="OPlusSans2.0_ClockGX.ttf";o.typeface="../../evil.ttf";o.dateFormat="<x>";o.message="a\u0000b"+"x".repeat(100);AodDesign.Options g=o.fixed();
+  check(g.textTypeface.isEmpty()&&g.typeface.isEmpty()&&g.dateFormat.isEmpty()&&g.message.length()==80&&!g.message.contains("\u0000"),"Digits-only fonts are not used for text; unknown fonts, bad patterns and control characters are dropped");
+  o=new AodDesign.Options();o.picture="image";check(!AodDesign.layout(o).contains("picture.png"),"No picture without its size");o.pictureW=60;o.pictureH=40;o.pictureTop=false;xml=AodDesign.layout(o);
+  check(xml.contains("imageName=\"picture.png\"")&&xml.contains("width=\"60\" height=\"40\"")&&xml.indexOf("picture.png")>xml.indexOf("<TimeView")&&AodDesign.images(o).contains("picture.png"),"Picture below the clock");
   o=new AodDesign.Options();o.clock="digits";xml=AodDesign.layout(o);
   check(xml.startsWith("<?xml")&&xml.contains("<NumberClockView")&&xml.contains("numberImagePrefix=\"sd\"")&&xml.contains("direction=\"horizontal\""),"Studio-font digits use the image clock");
   check(xml.contains("<DateView")&&xml.contains("<AodMediaView")&&xml.contains("<BatteryView")&&xml.contains("<NotificationView"),"Information views are included by default");
@@ -52,7 +61,7 @@ public final class AodDesignCheck {
   try{
    Phone p=new Phone();String original="aod/0/1678329336342",originalUris="{\"aod\\/0\\/1678329336342\\/layout.xml\":\"content:\\/\\/com.oplus.aod\\/aod_file\\/0\\/1678329336342\\/layout.xml\"}";
    p.put("Setting_AodClockModeFolder",original);p.put("Setting_AodFileUris",originalUris);p.put("flag_copy_file_result","1");
-   AodCustom c=new AodCustom(p,backup,stage,ms->{});check(!c.read().active&&!c.read().applied,"Nothing installed at first");
+   AodCustom c=new AodCustom(p,backup,stage,ms->{},path->path.equals("assets/robotoregular.ttf"));check(!c.read().active&&!c.read().applied,"Nothing installed at first");
    AodDesign.Options digits=new AodDesign.Options();digits.clock="digits";Map<String,byte[]> files=new LinkedHashMap<>();files.put("layout.xml",AodDesign.layout(digits).getBytes("UTF-8"));for(String n:AodDesign.images(digits))files.put(n,png());
    File good=zip(dir,"Lockscreen-AOD-1.zip",files);
    c.apply(good,1795836000000L);String folder=p.get("Setting_AodClockModeFolder");
@@ -70,14 +79,17 @@ public final class AodDesignCheck {
     File z=zip(dir,"Lockscreen-AOD-9.zip",m);int writes=p.writes;fails(()->c.apply(z,1795836039999L),"Rejects "+bad[0]);check(p.writes==writes,"A rejected design never writes settings");
    }
    Map<String,byte[]> doctype=new LinkedHashMap<>(files);doctype.put("layout.xml","<?xml version='1.0'?><!DOCTYPE x [<!ENTITY e SYSTEM 'file:///etc/passwd'>]><GroupLayout/>".getBytes("UTF-8"));File dz=zip(dir,"Lockscreen-AOD-8.zip",doctype);fails(()->c.apply(dz,1L),"Rejects DTDs");
+   Map<String,byte[]> fontFiles=new LinkedHashMap<>(files);AodDesign.Options withFont=new AodDesign.Options();withFont.typeface="robotobold.ttf";fontFiles.put("layout.xml",AodDesign.layout(withFont).getBytes("UTF-8"));File fz=zip(dir,"Lockscreen-AOD-7.zip",fontFiles);
+   int before=p.writes;fails(()->c.apply(fz,7L),"A font the AOD app doesn't have is rejected");check(p.writes==before,"A missing font never writes settings");
+   withFont.typeface="robotoregular.ttf";fontFiles.put("layout.xml",AodDesign.layout(withFont).getBytes("UTF-8"));File fy=zip(dir,"Lockscreen-AOD-6.zip",fontFiles);c.apply(fy,8L);check(p.get("Setting_AodClockModeFolder").startsWith("aod/0/7"),"A font the AOD app has is accepted");
    p.user=10;fails(()->c.apply(good,2L),"Other user is rejected while a backup exists");fails(c::restore,"Restore only in the original user");p.user=0;
    c.restore();check(original.equals(p.get("Setting_AodClockModeFolder"))&&originalUris.equals(p.get("Setting_AodFileUris"))&&!backup.exists()&&stage.listFiles().length==0,"Restore writes back both settings and clears staging");
    check(c.restore().contains("No Studio"),"Second restore is a no-op");
    c.apply(good,3L);p.put("Setting_AodClockModeFolder","aod/aod_layout_particle.xml");c.restore();check("aod/aod_layout_particle.xml".equals(p.get("Setting_AodClockModeFolder"))&&!backup.exists(),"A style chosen elsewhere since is left alone");
-   Phone fresh=new Phone();AodCustom first=new AodCustom(fresh,new File(dir,"first.bin"),new File(dir,"stage2"),ms->{});fresh.failCopy=true;fails(()->first.apply(good,4L),"First apply can fail");check(!new File(dir,"first.bin").exists()&&fresh.get("Setting_AodClockModeFolder")==null,"A failed first apply leaves no backup and no setting");
+   Phone fresh=new Phone();AodCustom first=new AodCustom(fresh,new File(dir,"first.bin"),new File(dir,"stage2"),ms->{},path->path.equals("assets/robotoregular.ttf"));fresh.failCopy=true;fails(()->first.apply(good,4L),"First apply can fail");check(!new File(dir,"first.bin").exists()&&fresh.get("Setting_AodClockModeFolder")==null,"A failed first apply leaves no backup and no setting");
    fresh.failCopy=false;fresh.put("Setting_is_aod_light_os","1");int writes=fresh.writes;fails(()->first.apply(good,5L),"Light OS is rejected");check(fresh.writes==writes,"Light OS never writes");
-   Files.write(new File(dir,"bad.bin").toPath(),"junk".getBytes("UTF-8"));AodCustom bad=new AodCustom(p,new File(dir,"bad.bin"),stage,ms->{});fails(bad::restore,"Unreadable backup is not trusted");fails(()->bad.apply(good,6L),"Unreadable backup blocks new changes");
-   System.out.println("Validated custom AOD: centred phone-font default, text gradient/weight/outline, digit, phone-font and analog layouts, value clamping, file whitelist, System UI import handshake, rollback on copy failure and timeout, staging cleanup, user isolation, Light OS guard, exact restore and leaving later choices alone.");
+   Files.write(new File(dir,"bad.bin").toPath(),"junk".getBytes("UTF-8"));AodCustom bad=new AodCustom(p,new File(dir,"bad.bin"),stage,ms->{},path->path.equals("assets/robotoregular.ttf"));fails(bad::restore,"Unreadable backup is not trusted");fails(()->bad.apply(good,6L),"Unreadable backup blocks new changes");
+   System.out.println("Validated custom AOD: AOD-app fonts (checked against the AOD app), stretch, spacing, date formats, UV/info row/smart cards, escaped own text, picture, centred phone-font default, text gradient/weight/outline, digit, phone-font and analog layouts, value clamping, file whitelist, System UI import handshake, rollback on copy failure and timeout, staging cleanup, user isolation, Light OS guard, exact restore and leaving later choices alone.");
   }finally{AodCustomCleanup.delete(dir);}
  }
  static final class AodCustomCleanup {static void delete(File f){File[] k=f.listFiles();if(k!=null)for(File x:k)delete(x);f.delete();}}

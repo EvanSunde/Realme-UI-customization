@@ -23,7 +23,7 @@ public final class MainActivity extends Activity {
  private static final String ORIGIN="https://appassets.androidplatform.net";
  private final Shizuku.UserServiceArgs serviceArgs=new Shizuku.UserServiceArgs(new ComponentName("np.evan.lockscreen",ShellService.class.getName())).daemon(true).processNameSuffix("theme_shell").version(14);
  private final ServiceConnection connection=new ServiceConnection(){
-  public void onServiceConnected(ComponentName n,IBinder binder){shell=binder;binding=false;status("Shizuku connected. Your studio is ready.",false);if(ready)web.evaluateJavascript("if(typeof UI!=='undefined'){if(UI.tab==='aod')readAod();if(UI.tab==='shade')native('shadeRead');if(UI.tab==='aoddesign')native('aodDesignRead');}",null);}
+  public void onServiceConnected(ComponentName n,IBinder binder){shell=binder;binding=false;status("Shizuku connected. Your studio is ready.",false);if(ready)web.evaluateJavascript("if(typeof UI!=='undefined'){if(UI.tab==='aod')readAod();if(UI.tab==='shade')native('shadeRead');}",null);}
   public void onServiceDisconnected(ComponentName n){shell=null;binding=false;status("Shizuku disconnected. Start it and reconnect.",true);}
  };
  // Shizuku remembers the grant, so the studio reconnects by itself whenever Shizuku is running.
@@ -49,6 +49,9 @@ public final class MainActivity extends Activity {
      if(path!=null&&path.startsWith("/fonts/")&&path.substring(7).matches("[a-zA-Z0-9._-]+"))return new WebResourceResponse(path.endsWith(".json")?"application/json":"font/ttf",null,getAssets().open("fonts/"+path.substring(7)));
      if("/preview/background".equals(path))return new WebResourceResponse("image/jpeg",null,new ByteArrayInputStream(backgroundPreview));
      if("/preview/subject".equals(path))return new WebResourceResponse("image/png",null,new ByteArrayInputStream(subjectPreview));
+     if("/preview/aodimage".equals(path)){File f=file(prefs.getString("aodImage",""));if(f!=null)return new WebResourceResponse("image/png",null,new FileInputStream(f));}
+     // Fonts bundled in the AOD app, so the editor previews exactly what typefaceAsset loads.
+     if(path!=null&&path.startsWith("/aodfonts/")){String name=path.substring(10);for(String[] f:AodDesign.AOD_FONTS)if(f[0].equals(name))try{return new WebResourceResponse("font/ttf",null,createPackageContext("com.oplus.aod",0).getAssets().open(name));}catch(PackageManager.NameNotFoundException e){return empty();}}
     }catch(IOException ignored){}return empty();
    }
    @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest req){return true;}
@@ -71,7 +74,7 @@ public final class MainActivity extends Activity {
   JSONObject j=current();JSONArray names=new JSONArray(),all=presets();for(int i=0;i<all.length();i++)names.put(all.getJSONObject(i));
   j.put("shadeChoices",new JSONObject(prefs.getString("shadeChoices",ShadeJson.json(new ShadeOptions()).toString()))).put("shadePresets",new JSONArray(prefs.getString("shadePresets","[]"))).put("shadeDirty",prefs.getBoolean("shadeDirty",false));
   j.put("aodDesign",new JSONObject(prefs.getString("aodDesign",AodDesign.json(new AodDesign.Options()).toString())));
-  j.put("fresh",!prefs.contains("studioState")&&!prefs.contains("size")).put("presets",names).put("delay",delay).put("subjectReady",file(subjectName)!=null).put("photoReady",file(photoName)!=null).put("wallColors",wallColors()).put("nextAlarm",alarmText()).put("battery",batteryPercent()).put("iconPack",selectedIconPack).put("iconShape",selectedIconShape).put("revision",revision).put("status",message).put("busy",busy).put("connected",shell!=null&&shell.isBinderAlive());emit("state",j);
+  j.put("fresh",!prefs.contains("studioState")&&!prefs.contains("size")).put("presets",names).put("delay",delay).put("subjectReady",file(subjectName)!=null).put("photoReady",file(photoName)!=null).put("wallColors",wallColors()).put("aodImageReady",file(prefs.getString("aodImage",""))!=null).put("nextAlarm",alarmText()).put("battery",batteryPercent()).put("iconPack",selectedIconPack).put("iconShape",selectedIconShape).put("revision",revision).put("status",message).put("busy",busy).put("connected",shell!=null&&shell.isBinderAlive());emit("state",j);
  }catch(Exception e){status(e.getMessage(),true);}}
  private void refreshPreviews(){final File photo=file(photoName),subject=file(subjectName);final int height=design.height;
   worker.execute(()->{try{
@@ -91,6 +94,7 @@ public final class MainActivity extends Activity {
   if(action.equals("shadeBlur")){shadeAction(18,j.toString());return;}
   if(action.equals("aodDesignChange")){prefs.edit().putString("aodDesign",AodDesign.json(AodDesign.parse(j)).toString()).apply();return;}
   if(action.equals("aodDesignApply")){AodDesign.Options o=AodDesign.parse(j);prefs.edit().putString("aodDesign",AodDesign.json(o).toString()).apply();aodDesign(o);return;}
+  if(action.equals("aodPicture")){Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");startActivityForResult(pick,12);return;}
   if(action.equals("aodDesignRead")||action.equals("aodDesignRestore")){customAction(action.equals("aodDesignRestore")?24:22,null);return;}
   if(action.equals("aodDisplayRead")||action.equals("aodDisplayApply")||action.equals("aodDisplayRestore")){displayAction(action.equals("aodDisplayApply")?20:action.equals("aodDisplayRestore")?21:19,j.toString());return;}
   if(action.equals("shadeRead")||action.equals("shadeApply")||action.equals("shadeRestore")){if(action.equals("shadeApply")){ShadeOptions options=ShadeJson.parse(j);prefs.edit().putString("shadeChoices",ShadeJson.json(options).toString()).putBoolean("shadeDirty",true).apply();}shadeAction(action.equals("shadeApply")?16:action.equals("shadeRestore")?17:15,j.toString());return;}
@@ -149,7 +153,7 @@ public final class MainActivity extends Activity {
  }
  private boolean autoConnect(){try{if(shell!=null&&shell.isBinderAlive())return true;if(binding||!Shizuku.pingBinder()||Shizuku.isPreV11()||Shizuku.checkSelfPermission()!=PackageManager.PERMISSION_GRANTED)return binding;connect();return true;}catch(Exception e){return false;}}
  private void connect(){try{if(!Shizuku.pingBinder()){status("Start Shizuku, then tap Connect.",true);return;}if(Shizuku.checkSelfPermission()!=PackageManager.PERMISSION_GRANTED){Shizuku.requestPermission(1);return;}if(binding)return;binding=true;status("Connecting to Shizuku…",false);Shizuku.bindUserService(serviceArgs,connection);}catch(Exception e){binding=false;status("Connection: "+e.getMessage(),true);}}
- @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if((request==20||request==21)&&result==RESULT_OK&&data!=null&&data.getData()!=null){final Uri chosen=data.getData();worker.execute(()->{try{if(request==20){try(OutputStream out=getContentResolver().openOutputStream(chosen)){if(out==null)throw new IOException("Cannot open backup destination");out.write(pendingData.getBytes("UTF-8"));}runOnUiThread(()->status("Studio backup exported. Photos are not included.",false));}else{ByteArrayOutputStream bytes=new ByteArrayOutputStream();try(InputStream in=getContentResolver().openInputStream(chosen)){if(in==null)throw new IOException("Cannot read backup");byte[] c=new byte[4096];int n;while((n=in.read(c))!=-1){if(bytes.size()+n>1024*1024)throw new IOException("Choose a backup smaller than 1 MB");bytes.write(c,0,n);}}JSONObject parsed=new JSONObject(bytes.toString("UTF-8"));runOnUiThread(()->emit("importData",parsed));}}catch(Exception e){runOnUiThread(()->status("Backup: "+e.getMessage(),true));}});return;}if((request!=10&&request!=11)||result!=RESULT_OK||data==null||data.getData()==null)return;if(busy){status("Wait for the current apply to finish before importing.",true);return;}
+ @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if((request==20||request==21)&&result==RESULT_OK&&data!=null&&data.getData()!=null){final Uri chosen=data.getData();worker.execute(()->{try{if(request==20){try(OutputStream out=getContentResolver().openOutputStream(chosen)){if(out==null)throw new IOException("Cannot open backup destination");out.write(pendingData.getBytes("UTF-8"));}runOnUiThread(()->status("Studio backup exported. Photos are not included.",false));}else{ByteArrayOutputStream bytes=new ByteArrayOutputStream();try(InputStream in=getContentResolver().openInputStream(chosen)){if(in==null)throw new IOException("Cannot read backup");byte[] c=new byte[4096];int n;while((n=in.read(c))!=-1){if(bytes.size()+n>1024*1024)throw new IOException("Choose a backup smaller than 1 MB");bytes.write(c,0,n);}}JSONObject parsed=new JSONObject(bytes.toString("UTF-8"));runOnUiThread(()->emit("importData",parsed));}}catch(Exception e){runOnUiThread(()->status("Backup: "+e.getMessage(),true));}});return;}if(request==12&&result==RESULT_OK&&data!=null&&data.getData()!=null){aodPicture(data.getData());return;}if((request!=10&&request!=11)||result!=RESULT_OK||data==null||data.getData()==null)return;if(busy){status("Wait for the current apply to finish before importing.",true);return;}
   busy=true;status("Importing image…",false);final Uri uri=data.getData();final boolean cutout=request==11;
   worker.execute(()->{File target=new File(getFilesDir(),(cutout?"subject-":"photo-")+UUID.randomUUID());try{
    try(InputStream in=getContentResolver().openInputStream(uri);OutputStream out=new FileOutputStream(target)){if(in==null)throw new IOException("Cannot open image");byte[] b=new byte[8192];int n;long total=0;while((n=in.read(b))!=-1){total+=n;if(total>50L*1024*1024)throw new IOException("Choose an image smaller than 50 MB");out.write(b,0,n);}}
@@ -168,7 +172,8 @@ public final class MainActivity extends Activity {
   if(busy)return;if(shell==null||!shell.isBinderAlive()){status("Connect Shizuku before applying an AOD clock.",true);return;}
   busy=true;status("Drawing your AOD clock…",false);
   worker.execute(()->{Uri saved=null;boolean complete=false;try{
-   byte[] bytes=AodDesign.zip(AodDesign.render(options));String filename="Lockscreen-AOD-"+System.currentTimeMillis()+".zip";
+   File picture=options.picture.equals("image")?file(prefs.getString("aodImage","")):options.picture.equals("subject")?file(subjectName):null;
+   byte[] bytes=AodDesign.zip(AodDesign.render(options,picture));String filename="Lockscreen-AOD-"+System.currentTimeMillis()+".zip";
    ContentValues v=new ContentValues();v.put(MediaStore.MediaColumns.DISPLAY_NAME,filename);v.put(MediaStore.MediaColumns.MIME_TYPE,"application/zip");v.put(MediaStore.MediaColumns.RELATIVE_PATH,"Download/LockscreenStudio");v.put(MediaStore.MediaColumns.IS_PENDING,1);
    saved=getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,v);if(saved==null)throw new IOException("Cannot create the AOD export");
    try(OutputStream out=getContentResolver().openOutputStream(saved)){if(out==null)throw new IOException("Cannot write the AOD export");out.write(bytes);}
@@ -179,6 +184,19 @@ public final class MainActivity extends Activity {
    try{getContentResolver().delete(saved,null,null);}catch(Exception ignored){}
    customResult(result);
   }catch(Exception e){if(saved!=null&&!complete)try{getContentResolver().delete(saved,null,null);}catch(Exception ignored){}runOnUiThread(()->{busy=false;status("AOD clock: "+e.getMessage(),true);});}});
+ }
+ /** Keeps a copy of the chosen AOD picture, at most 720 px, as a PNG (transparency stays). */
+ private void aodPicture(Uri uri){
+  if(busy)return;busy=true;status("Importing the AOD picture…",false);
+  worker.execute(()->{File target=new File(getFilesDir(),"aodimage-"+UUID.randomUUID()+".png");try{
+   BitmapFactory.Options bounds=new BitmapFactory.Options();bounds.inJustDecodeBounds=true;try(InputStream in=getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(in,null,bounds);}
+   if(bounds.outWidth<1||bounds.outHeight<1)throw new IOException("Unsupported image");BitmapFactory.Options o=new BitmapFactory.Options();o.inSampleSize=Math.max(1,Integer.highestOneBit(Math.max(1,Math.max(bounds.outWidth,bounds.outHeight)/720)));
+   Bitmap b;try(InputStream in=getContentResolver().openInputStream(uri)){b=BitmapFactory.decodeStream(in,null,o);}if(b==null)throw new IOException("Cannot decode the image");
+   float s=Math.min(1f,720f/Math.max(b.getWidth(),b.getHeight()));Bitmap scaled=s<1?Bitmap.createScaledBitmap(b,Math.round(b.getWidth()*s),Math.round(b.getHeight()*s),true):b;
+   try(OutputStream out=new FileOutputStream(target)){if(!scaled.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("Cannot save the image");}if(scaled!=b)scaled.recycle();b.recycle();
+   String old=prefs.getString("aodImage","");prefs.edit().putString("aodImage",target.getName()).apply();File previous=file(old);if(previous!=null&&old.startsWith("aodimage-"))previous.delete();
+   runOnUiThread(()->{busy=false;revision++;sendState();status("Picture ready. It shows on the AOD after you apply.",false);});
+  }catch(Exception e){target.delete();runOnUiThread(()->{busy=false;status("AOD picture: "+e.getMessage(),true);});}});
  }
  private void customAction(int code,String payload){if(busy)return;if(shell==null||!shell.isBinderAlive()){status("Connect Shizuku before changing the AOD clock.",true);return;}busy=true;status(code==24?"Restoring the previous AOD style…":"Reading the AOD clock state…",false);worker.execute(()->{try{customResult(call(code,payload,0));}catch(Exception e){runOnUiThread(()->{busy=false;status("AOD clock: "+e.getMessage(),true);});}});}
  private void customResult(String result)throws Exception{if(result==null||!result.startsWith("AODCUSTOM:"))throw new IOException(result==null?"No AOD response":result);JSONObject state=new JSONObject(result.substring(10));runOnUiThread(()->{busy=false;emit("aodCustom",state);status(state.optString("note"),state.optBoolean("error"));});}

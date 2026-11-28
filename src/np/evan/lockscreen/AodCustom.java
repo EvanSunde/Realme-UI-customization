@@ -13,13 +13,15 @@ import java.util.zip.*;
  */
 public final class AodCustom {
  public interface Waiter {void pause(long millis)throws Exception;}
+ /** Whether the installed AOD app contains an asset (e.g. "assets/robotoregular.ttf"). */
+ public interface Assets {boolean has(String path)throws Exception;}
  static final String FOLDER="Setting_AodClockModeFolder",URIS="Setting_AodFileUris",EDITED="Setting_AodStyleEdited",RESULT="flag_copy_file_result";
  static final int MAX_ENTRIES=40;static final long MAX_FILE=4L*1024*1024,MAX_TOTAL=16L*1024*1024,TIMEOUT=12000,STEP=250;
  private static final String MAGIC="EvanAodCustom1";
- private final AodLab.Phone phone;private final File backup,stage;private final Waiter waiter;
+ private final AodLab.Phone phone;private final File backup,stage;private final Waiter waiter;private final Assets assets;
  private String note="Design an AOD clock, then apply it.";
  /** @param stage folder System UI can read (it holds MANAGE_EXTERNAL_STORAGE), one sub-folder per applied design. */
- public AodCustom(AodLab.Phone phone,File backup,File stage,Waiter waiter){this.phone=phone;this.backup=backup;this.stage=stage;this.waiter=waiter;}
+ public AodCustom(AodLab.Phone phone,File backup,File stage,Waiter waiter,Assets assets){this.phone=phone;this.backup=backup;this.stage=stage;this.waiter=waiter;this.assets=assets;}
  public static final class State {public boolean active,applied;public String folder,note;}
  public synchronized String note(){return note;}
  public synchronized boolean active(){return backup.isFile();}
@@ -55,7 +57,10 @@ public final class AodCustom {
  }
 
  public synchronized String apply(File zip,long now)throws Exception{
-  Map<String,byte[]> files=entries(zip);int user=phone.currentUser();
+  Map<String,byte[]> files=entries(zip);
+  // A font the AOD app doesn't have could break AOD rendering, so every typefaceAsset must exist in the installed AOD app.
+  for(String font:AodDesign.fonts(new String(files.get("layout.xml"),"UTF-8")))if(!font.matches("[A-Za-z0-9_.\\-]{1,60}\\.(ttf|otf)")||!assets.has("assets/"+font))throw new IOException("This phone's AOD app has no font "+font+". Choose another font.");
+  int user=phone.currentUser();
   if("1".equals(phone.read(user,"secure","Setting_is_aod_light_os")))throw new IOException("Light OS AOD is selected; choose the full Always-On Display in Settings first.");
   Backup b=backup.isFile()?load():null;if(b!=null&&b.user!=user)throw new IOException("Restore the Studio AOD style in the original Android user first.");
   String beforeFolder=phone.read(user,"secure",FOLDER),beforeUris=phone.read(user,"secure",URIS);
