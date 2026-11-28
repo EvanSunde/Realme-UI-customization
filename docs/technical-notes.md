@@ -109,6 +109,15 @@ attribute that the stock layouts in the same AOD app use:
   chain: music mode, then display, then custom clock. The helper only runs one request at a
   time.
 
+- **AOD to lock screen (checked for 0.11.2, not changeable).** When the AOD ends, System UI
+  (`AodRecord.onDreamingStopped` → `doDreamingStopAnimate`) asks the AOD root view for
+  `getCustomAnimate(3)` only if `canDoDreamStopAnimation()` is true. That is true on MediaTek
+  and otherwise only when fingerprint unlock (`oplus_customize_fingerprint_unlock_switch`) is off.
+  With fingerprint unlock on, the AOD window is removed at once, which is the black gap before
+  the lock screen. Even with fingerprint unlock off, only `PortraitLayout` supplies an exit
+  animation, and it needs the stock portrait's contour data ("no portrait data" otherwise). So
+  no layout Studio writes can change the transition.
+
 **Match my lock-screen clock** copies:
 - weight, stacking (for any multi-line lock-screen layout) and alignment;
 - size: the AOD digit size is the lock-screen size × 1.3 / 3 dp;
@@ -286,6 +295,26 @@ decompiled engine):
 - AOD "show battery/date/notification" toggles are not offered: the AOD app bakes
   them into the style, so writing the settings alone would not refresh the display.
 
+
+## Quick settings text (0.11.2)
+
+Probed on the RMX3521 on 28 November 2026 by adding resources to the live SystemUI theme module
+through the normal shade transaction, then restoring the module byte for byte. Light mode only,
+like every SystemUI theme colour.
+
+| Resource | Colours |
+| --- | --- |
+| `status_bar_qs_tile_label_color` | small tile labels |
+| `status_bar_qs_tile_second_label_color` | the second line under a tile label |
+| `status_bar_qs_footer_clock`, `status_bar_qs_footer_date` | the clock and date at the top of quick settings |
+| `status_bar_qs_highlight_tile_label_color` | large tile text when off (white card) |
+| `status_bar_qs_highlight_tile_label_color_active` | large tile text when on (accent card) |
+
+No effect: `notification_title_text_color`, `notification_content_text_color`,
+`notification_primary_text_color`, `notification_text_color`, the section header colours, and
+`qs_media_panel_title_color` / `qs_media_panel_text_color`. Notification text comes from
+Android's notification templates, not these SystemUI resources. Text colours are written fully
+opaque; the panel and cards already take alpha through their opacity sliders.
 
 ## Native notification shade (0.6.0)
 

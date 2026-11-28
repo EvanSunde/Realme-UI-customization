@@ -49,6 +49,8 @@ backs up everything before it changes it, and can put it all back with one tap.
 
 **Notification shade**
 - Panel colour, card colour, opacity and colour strength, with a light/dark preview.
+- Quick settings text colour (clock, date and tile labels), plus off/on colours for the
+  large tiles. Notification text keeps the phone's colours.
 - 10 built-in looks (Frosted white, Clear glass, Ocean, Mint, Lavender, Rose, Sunset
   amber, Graphite…) and your own saved looks.
 - **Instant blur**: change only the shade blur in about a second, without a theme
@@ -123,6 +125,9 @@ After a phone restart, start Shizuku again; Shizuku can't start itself without r
   imported style, so applying a Studio AOD clock replaces a custom style made in the
   realme AOD app. After **Restore**, select that style again in Settings → Always-On
   Display to bring it back.
+- Waking from the AOD goes black for a moment before the lock screen appears. System UI
+  skips the AOD's exit animation whenever fingerprint unlock is on (on Snapdragon phones),
+  so no AOD style can make that transition seamless.
 - AOD album artwork and playback buttons aren't available. See
   [docs/AOD-research.md](docs/AOD-research.md).
 - Applying shade colours or a lock screen restarts SystemUI, so the screen flickers
